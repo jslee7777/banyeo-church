@@ -1,0 +1,2799 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>반여중앙교회 성도 관리앱</title>
+  <meta name="theme-color" content="#1e3a5f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="반여중앙" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              DEFAULT: '#1e3a5f',
+              dark: '#152a45',
+              light: '#2c5282',
+              50: '#f0f4f8',
+              100: '#d9e2ec'
+            },
+            gold: {
+              DEFAULT: '#c59b27',
+              light: '#e0bc51',
+              dark: '#9e7b1b',
+              50: '#fdfaf0',
+              100: '#f8eed0'
+            }
+          },
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'Inter', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts: Noto Sans KR & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    :root {
+      --base-font-size: 16px;
+    }
+    html {
+      font-size: var(--base-font-size);
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #f8fafc;
+      color: #1e293b;
+      font-family: 'Noto Sans KR', 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Smooth Fade */
+    .fade-in {
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Print Styles for Year-End Tax Receipt */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #print-area, #print-area * {
+        visibility: visible;
+      }
+      #print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: white !important;
+        padding: 20px !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-gold/20 selection:text-navy">
+
+  <!-- ==================== 1. 비밀번호 잠금 화면 ==================== -->
+  <div id="lock-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-gradient-to-br from-navy-dark via-navy to-navy-light p-4">
+    <div class="w-full max-w-md rounded-3xl bg-white p-7 sm:p-9 shadow-2xl border border-gold/20 fade-in">
+      <div class="flex flex-col items-center text-center mb-6">
+        <div class="w-16 h-16 rounded-2xl bg-navy flex items-center justify-center shadow-lg mb-4 border-2 border-gold/60">
+          <svg class="w-9 h-9 text-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v18M6 9h12" />
+          </svg>
+        </div>
+        <h1 class="text-2xl font-bold text-navy tracking-tight">반여중앙교회</h1>
+        <p class="text-sm text-slate-500 mt-1">성도 관리 및 목양 시스템</p>
+      </div>
+
+      <!-- 최초 비밀번호 설정 모드 -->
+      <div id="lock-setup-box" class="hidden space-y-4">
+        <div class="rounded-2xl bg-gold-50 border border-gold/30 p-3.5 text-xs text-navy leading-relaxed">
+          <strong>환영합니다!</strong> 개인정보 보호를 위해 앱 접속 비밀번호(4자리 이상)를 먼저 설정해주세요.
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">새 비밀번호 (4자리 이상)</label>
+          <input id="setup-pw-1" type="password" inputmode="text" placeholder="비밀번호 입력" class="w-full rounded-xl border border-slate-300 px-4 py-3 text-base focus:border-navy focus:ring-2 focus:ring-navy/20 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">비밀번호 확인</label>
+          <input id="setup-pw-2" type="password" inputmode="text" placeholder="비밀번호 다시 입력" class="w-full rounded-xl border border-slate-300 px-4 py-3 text-base focus:border-navy focus:ring-2 focus:ring-navy/20 outline-none" />
+        </div>
+        <button onclick="handleSetupPassword()" class="w-full rounded-xl bg-navy hover:bg-navy-dark text-white font-semibold py-3.5 shadow-md transition active:scale-[0.99]">
+          비밀번호 설정 및 시작하기
+        </button>
+      </div>
+
+      <!-- 일반 잠금 해제 모드 -->
+      <div id="lock-login-box" class="hidden space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">접속 비밀번호</label>
+          <input id="login-pw" type="password" inputmode="text" placeholder="비밀번호를 입력하세요" onkeydown="if(event.key==='Enter') handleUnlock()" class="w-full rounded-xl border border-slate-300 px-4 py-3 text-base focus:border-navy focus:ring-2 focus:ring-navy/20 outline-none" />
+        </div>
+        <p id="lock-error" class="hidden text-xs text-rose-600 font-medium"></p>
+        <button onclick="handleUnlock()" class="w-full rounded-xl bg-navy hover:bg-navy-dark text-white font-semibold py-3.5 shadow-md transition active:scale-[0.99]">
+          잠금 해제
+        </button>
+      </div>
+
+      <p class="text-[11px] text-center text-slate-400 mt-6">
+        모든 데이터는 기기(LocalStorage) 및 연동된 구글 시트에 안전하게 보관됩니다.
+      </p>
+    </div>
+  </div>
+
+  <!-- ==================== 2. 메인 앱 셸 ==================== -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col md:flex-row">
+
+    <!-- PC 좌측 사이드바 -->
+    <aside class="hidden md:flex md:flex-col md:w-64 lg:w-72 bg-navy text-white shrink-0 sticky top-0 h-screen shadow-xl z-30">
+      <div class="p-6 border-b border-white/10 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white/10 border border-gold/60 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v18M6 9h12" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-bold text-lg leading-tight truncate">반여중앙교회</h1>
+          <p class="text-xs text-gold-light/90 truncate">성도 관리 시스템</p>
+        </div>
+      </div>
+
+      <nav id="desktop-nav" class="flex-1 overflow-y-auto p-3 space-y-1">
+        <!-- JS로 렌더링 -->
+      </nav>
+
+      <div class="p-4 border-t border-white/10 space-y-2">
+        <button onclick="syncFromSheet()" class="w-full flex items-center justify-center gap-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-medium py-2.5 px-3 transition">
+          <i data-lucide="cloud-download" class="w-4 h-4 text-gold-light"></i>
+          <span>시트에서 불러오기</span>
+        </button>
+        <button onclick="syncToSheet()" class="w-full flex items-center justify-center gap-2 rounded-xl bg-gold hover:bg-gold-dark text-white text-xs font-semibold py-2.5 px-3 transition shadow">
+          <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+          <span>시트로 저장하기</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- 우측 메인 영역 -->
+    <div class="flex-1 flex flex-col min-w-0 pb-20 md:pb-0">
+
+      <!-- 상단 고정 헤더 -->
+      <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-3 sm:px-6 py-3 flex items-center justify-between gap-2 shadow-sm">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="md:hidden w-8 h-8 rounded-lg bg-navy flex items-center justify-center border border-gold/60 shrink-0">
+            <svg class="w-5 h-5 text-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v18M6 9h12" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h2 id="header-title" class="text-base sm:text-lg font-bold text-navy truncate">대시보드</h2>
+            <p id="header-subtitle" class="hidden sm:block text-xs text-slate-500 truncate">반여중앙교회 목양 현황을 한눈에 확인합니다.</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <!-- 글자 크기 조절 컨트롤 -->
+          <div class="flex items-center bg-slate-100 rounded-xl p-0.5 border border-slate-200" title="글자 크기 조절">
+            <button onclick="changeFontScale(-5)" class="px-2 py-1.5 text-xs font-bold text-navy hover:bg-white rounded-lg transition" aria-label="글자 작게">가-</button>
+            <span id="font-scale-label" class="px-1.5 text-[11px] font-semibold text-slate-600 min-w-[38px] text-center">100%</span>
+            <button onclick="changeFontScale(5)" class="px-2 py-1.5 text-xs font-bold text-navy hover:bg-white rounded-lg transition" aria-label="글자 크게">가+</button>
+          </div>
+
+          <!-- 즉시 잠금 버튼 -->
+          <button onclick="lockApp()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition" title="앱 잠그기">
+            <i data-lucide="lock" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- 메인 콘텐츠 영역 -->
+      <main id="main-content" class="flex-1 p-3 sm:p-6 max-w-7xl w-full mx-auto fade-in">
+        <!-- 현재 선택된 탭의 내용이 JS로 렌더링됩니다 -->
+      </main>
+    </div>
+
+    <!-- 모바일 하단 고정 탭바 -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.05)] px-1 py-1.5">
+      <div class="grid grid-cols-5 gap-1">
+        <button onclick="switchTab('dashboard')" data-mobile-tab="dashboard" class="mobile-tab-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-500">
+          <i data-lucide="layout-dashboard" class="w-5 h-5 mb-0.5"></i>
+          <span class="text-[10px] font-medium">대시보드</span>
+        </button>
+        <button onclick="switchTab('members')" data-mobile-tab="members" class="mobile-tab-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-500">
+          <i data-lucide="users" class="w-5 h-5 mb-0.5"></i>
+          <span class="text-[10px] font-medium">교적부</span>
+        </button>
+        <button onclick="switchTab('attendance')" data-mobile-tab="attendance" class="mobile-tab-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-500">
+          <i data-lucide="check-square" class="w-5 h-5 mb-0.5"></i>
+          <span class="text-[10px] font-medium">출결</span>
+        </button>
+        <button onclick="switchTab('offerings')" data-mobile-tab="offerings" class="mobile-tab-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-500">
+          <i data-lucide="wallet" class="w-5 h-5 mb-0.5"></i>
+          <span class="text-[10px] font-medium">헌금</span>
+        </button>
+        <button onclick="toggleMobileMoreMenu(true)" data-mobile-tab="more" class="mobile-tab-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-500">
+          <i data-lucide="menu" class="w-5 h-5 mb-0.5"></i>
+          <span class="text-[10px] font-medium">더보기</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- 모바일 더보기 드로어 -->
+    <div id="mobile-more-drawer" class="hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-xs flex items-end md:hidden" onclick="if(event.target===this) toggleMobileMoreMenu(false)">
+      <div class="w-full bg-white rounded-t-3xl p-5 pb-8 space-y-3 shadow-2xl fade-in">
+        <div class="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-2"></div>
+        <h3 class="text-sm font-bold text-navy px-2">전체 메뉴</h3>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="switchTab('visitations'); toggleMobileMoreMenu(false)" class="flex items-center gap-3 p-3.5 rounded-2xl bg-slate-50 hover:bg-navy-50 text-left border border-slate-200">
+            <i data-lucide="heart-handshake" class="w-5 h-5 text-navy"></i>
+            <span class="text-sm font-semibold text-slate-700">심방 기록</span>
+          </button>
+          <button onclick="switchTab('calendar'); toggleMobileMoreMenu(false)" class="flex items-center gap-3 p-3.5 rounded-2xl bg-slate-50 hover:bg-navy-50 text-left border border-slate-200">
+            <i data-lucide="calendar-days" class="w-5 h-5 text-navy"></i>
+            <span class="text-sm font-semibold text-slate-700">교회 달력</span>
+          </button>
+          <button onclick="switchTab('messages'); toggleMobileMoreMenu(false)" class="flex items-center gap-3 p-3.5 rounded-2xl bg-slate-50 hover:bg-navy-50 text-left border border-slate-200">
+            <i data-lucide="message-square-text" class="w-5 h-5 text-gold-dark"></i>
+            <span class="text-sm font-semibold text-slate-700">문자·연락</span>
+          </button>
+          <button onclick="switchTab('settings'); toggleMobileMoreMenu(false)" class="flex items-center gap-3 p-3.5 rounded-2xl bg-slate-50 hover:bg-navy-50 text-left border border-slate-200">
+            <i data-lucide="settings" class="w-5 h-5 text-navy"></i>
+            <span class="text-sm font-semibold text-slate-700">설정 & 시트연동</span>
+          </button>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-100">
+          <button onclick="syncFromSheet(); toggleMobileMoreMenu(false)" class="flex items-center justify-center gap-2 py-3 rounded-xl bg-navy-50 text-navy text-xs font-bold">
+            <i data-lucide="cloud-download" class="w-4 h-4"></i> 시트 불러오기
+          </button>
+          <button onclick="syncToSheet(); toggleMobileMoreMenu(false)" class="flex items-center justify-center gap-2 py-3 rounded-xl bg-gold text-white text-xs font-bold">
+            <i data-lucide="cloud-upload" class="w-4 h-4"></i> 시트 저장하기
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 3. 공통 모달 컨테이너 ==================== -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto" onclick="if(event.target===this) closeModal()">
+    <div id="modal-box" class="bg-white rounded-3xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden fade-in">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+        <h3 id="modal-title" class="text-base sm:text-lg font-bold text-navy">제목</h3>
+        <button onclick="closeModal()" class="p-1.5 rounded-xl hover:bg-slate-200 text-slate-500 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="p-5 overflow-y-auto flex-1">
+        <!-- 동적 콘텐츠 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 4. 커스텀 확인(Confirm) 모달 ==================== -->
+  <div id="confirm-backdrop" class="hidden fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm p-6 space-y-4 fade-in">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <h4 id="confirm-title" class="text-base font-bold text-slate-800">확인</h4>
+      </div>
+      <p id="confirm-message" class="text-sm text-slate-600 leading-relaxed whitespace-pre-line"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="confirm-cancel-btn" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">취소</button>
+        <button id="confirm-ok-btn" class="px-4 py-2.5 rounded-xl bg-navy hover:bg-navy-dark text-white text-sm font-semibold transition">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 5. 토스트 알림 컨테이너 ==================== -->
+  <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto z-[70] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    /* =========================================================================
+       1. 전역 상수 & 상태 관리
+    ========================================================================= */
+    const STORAGE_KEYS = {
+      DATA: 'bjc_church_data_v1',
+      BACKUP_PRE_SYNC: 'bjc_pre_sync_backup_v1',
+      PASSWORD: 'bjc_app_password_hash_v1',
+      FONT_SCALE: 'bjc_font_scale_v1',
+      GAS_URL: 'bjc_gas_webapp_url_v1'
+    };
+
+    const ROLES = ['목사', '장로', '안수집사', '권사', '서리집사', '성도', '청년', '학생', '새가족'];
+    const MEMBER_STATUSES = ['재적', '장기결석', '이명', '별세'];
+    const BAPTISM_TYPES = ['세례', '입교', '유아세례', '학습', '미세례'];
+    const VISITATION_TYPES = ['정기심방', '환우심방', '새가족', '위로·경조사', '전화심방', '기타'];
+    const OFFERING_TYPES = ['십일조', '감사헌금', '절기헌금', '선교헌금', '건축헌금', '주일헌금', '기타'];
+    const EVENT_TYPES = [
+      { name: '예배', color: 'bg-navy text-white', dot: 'bg-navy' },
+      { name: '절기', color: 'bg-gold text-white', dot: 'bg-gold' },
+      { name: '행사', color: 'bg-emerald-600 text-white', dot: 'bg-emerald-600' },
+      { name: '회의', color: 'bg-indigo-600 text-white', dot: 'bg-indigo-600' },
+      { name: '심방', color: 'bg-rose-500 text-white', dot: 'bg-rose-500' },
+      { name: '교육', color: 'bg-sky-600 text-white', dot: 'bg-sky-600' },
+      { name: '기타', color: 'bg-slate-500 text-white', dot: 'bg-slate-500' }
+    ];
+
+    const MENUS = [
+      { id: 'dashboard', label: '대시보드', subtitle: '반여중앙교회 목양 현황을 한눈에 확인합니다.', icon: 'layout-dashboard' },
+      { id: 'members', label: '성도 교적부', subtitle: '성도 정보 등록, 검색 및 통합 이력을 관리합니다.', icon: 'users' },
+      { id: 'attendance', label: '출결 관리 & 통계', subtitle: '주일 출결 체크 및 기간별 출석 현황을 분석합니다.', icon: 'check-square' },
+      { id: 'visitations', label: '심방 기록', subtitle: '심방 이력을 기록하고 미심방 성도를 돌봅니다.', icon: 'heart-handshake' },
+      { id: 'offerings', label: '헌금 기록 & 연말정산', subtitle: '헌금 내역 입력 및 연말정산 자동 계산을 지원합니다.', icon: 'wallet' },
+      { id: 'calendar', label: '교회 달력 & 연간계획', subtitle: '교회 일정 관리 및 문서 자동 입력을 지원합니다.', icon: 'calendar-days' },
+      { id: 'messages', label: '문자·연락', subtitle: '단체문자 20명 분할 발송, 예약 문자 알림함, 카톡 공유를 지원합니다.', icon: 'message-square-text' },
+      { id: 'settings', label: '설정 & 시트 연동', subtitle: '구글 스프레드시트 실시간 연동 및 백업을 관리합니다.', icon: 'settings' }
+    ];
+
+    const INDIVIDUAL_SMS_TEMPLATES = [
+      { label: '안부 인사', text: '[반여중앙교회] {이름} {직분}님, 평안하신지요? 주님의 은혜와 평강이 가정 위에 늘 가득하시길 기도합니다.' },
+      { label: '생일 축하', text: '[반여중앙교회] {이름} {직분}님, 생신을 진심으로 축하드립니다! 올 한 해도 주님 안에서 강건하고 복된 나날 되시길 축복합니다.' },
+      { label: '심방 안내', text: '[반여중앙교회] {이름} {직분}님, 안녕하세요. 가정 심방 일정을 상의드리고자 연락드립니다. 편하신 시간을 알려주시면 감사하겠습니다.' },
+      { label: '주일 결석 안부', text: '[반여중앙교회] {이름} {직분}님, 지난 주일 뵙지 못해 안부 여쭙습니다. 건강과 가정에 별고 없으신지요? 늘 기도하고 있습니다.' },
+      { label: '자유 입력', text: '[반여중앙교회] {이름} {직분}님, ' }
+    ];
+
+    const GROUP_SMS_TEMPLATES = [
+      {
+        label: '부고(장례) 안내',
+        title: '[부고 안내]',
+        text: '[반여중앙교회 부고 안내]\n○○○ 성도님(직분)의 ○친께서 소천하셨습니다.\n• 빈소: \n• 입관: \n• 발인: \n유가족을 위해 기도와 위로 부탁드립니다.'
+      },
+      {
+        label: '결혼 축하 안내',
+        title: '[결혼 축하 안내]',
+        text: '[반여중앙교회 경사 안내]\n○○○ 성도님 가정의 자녀 결혼식이 아래와 같이 있습니다.\n• 일시: \n• 장소: \n기쁜 날 함께 축복해 주시기 바랍니다.'
+      },
+      {
+        label: '병문안/환우 기도요청',
+        title: '[환우 기도 요청]',
+        text: '[반여중앙교회 기도 요청]\n○○○ 성도님께서 건강 회복을 위해 치료 중이십니다.\n주님의 치유하심과 빠른 쾌유를 위해 함께 합심하여 기도해 주시기 바랍니다.'
+      },
+      {
+        label: '주일/절기 예배 공지',
+        title: '[예배 공지]',
+        text: '[반여중앙교회 예배 안내]\n이번 주일은 ○○○ 예배로 드립니다.\n• 일시: 주일 오전 11시\n• 장소: 본당\n은혜의 자리에 온 성도님들의 많은 참여 바랍니다.'
+      },
+      {
+        label: '구역 모임 안내',
+        title: '[구역 모임 안내]',
+        text: '[반여중앙교회 구역 모임]\n이번 주 구역 모임 일정을 안내드립니다.\n• 일시: \n• 장소: \n기쁜 마음으로 함께 모여 교제 나누시기 바랍니다.'
+      }
+    ];
+
+    // 앱 데이터 구조 (초기값: 빈 상태 - GitHub Pages 배포 안전성 확보)
+    let appData = {
+      members: [],           // { id, name, role, gender, birthDate, calendarType, phone, address, district, family, regDate, baptism, status, prayer, memo }
+      visitations: [],       // { id, memberId, date, type, minister, content, prayer }
+      offerings: [],         // { id, date, memberId, memberName, type, amount, memo }
+      attendance: {},        // { "YYYY-MM-DD": { [memberId]: "출석" | "온라인" | "결석" } }
+      events: [],            // { id, date, title, type, memo }
+      scheduledMessages: []  // { id, scheduledAt, title, recipients: [{id, name, phone}], body, status: 'pending'|'sent', createdAt }
+    };
+
+    // UI 상태
+    let uiState = {
+      currentTab: 'dashboard',
+      // 교적부 필터
+      memberSearch: '',
+      memberRoleFilter: '전체',
+      memberDistrictFilter: '전체',
+      memberStatusFilter: '재적',
+      // 출결 상태
+      attendanceSubTab: 'check', // 'check' | 'stats'
+      attendanceDate: getRecentSunday(),
+      attendanceDistrictFilter: '전체',
+      attendanceRoleFilter: '전체',
+      statsMode: 'sunday', // 'sunday' | 'monthly' | 'quarterly' | 'yearly'
+      statsYear: new Date().getFullYear(),
+      statsMonth: new Date().getMonth() + 1,
+      statsQuarter: Math.floor(new Date().getMonth() / 3) + 1,
+      statsSunday: getRecentSunday(),
+      // 심방 상태
+      visitationSubTab: 'list', // 'list' | 'unvisited'
+      visitationSearch: '',
+      visitationTypeFilter: '전체',
+      // 헌금 상태
+      offeringSubTab: 'list', // 'list' | 'tax'
+      offeringInputDate: getRecentSunday(),
+      offeringMonthFilter: new Date().toISOString().slice(0, 7),
+      offeringTypeFilter: '전체',
+      taxYear: new Date().getFullYear(),
+      taxMemberQuery: '',
+      // 달력 상태
+      calendarView: 'month', // 'month' | 'list'
+      calendarYear: new Date().getFullYear(),
+      calendarMonth: new Date().getMonth() + 1,
+      // 문자·연락 상태
+      messagesSubTab: 'group', // 'group' | 'scheduled'
+      msgFilterStatus: '재적',
+      msgFilterDistrict: '전체',
+      msgFilterRole: '전체',
+      msgSearch: '',
+      msgSelectedIds: [],
+      msgTitle: '',
+      msgBody: '',
+      msgSeparator: ',', // ',' (안드로이드/삼성 메시지 기본) | ';'
+      msgSentChunks: {},
+      schedStatusFilter: 'pending' // 'pending' | 'sent' | 'all'
+    };
+
+    /* =========================================================================
+       2. 동적 앱 아이콘 & 웹 매니페스트 생성 (Canvas -> "반여중앙")
+    ========================================================================= */
+    function generateAppIconsAndManifest() {
+      function createIconDataURL(size) {
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+
+        // 둥근 사각형 딥 네이비 배경
+        const radius = size * 0.18;
+        ctx.fillStyle = '#1e3a5f';
+        ctx.beginPath();
+        ctx.moveTo(radius, 0);
+        ctx.lineTo(size - radius, 0);
+        ctx.quadraticCurveTo(size, 0, size, radius);
+        ctx.lineTo(size, size - radius);
+        ctx.quadraticCurveTo(size, size, size - radius, size);
+        ctx.lineTo(radius, size);
+        ctx.quadraticCurveTo(0, size, 0, size - radius);
+        ctx.lineTo(0, radius);
+        ctx.quadraticCurveTo(0, 0, radius, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        // 골드 테두리
+        ctx.strokeStyle = '#c59b27';
+        ctx.lineWidth = size * 0.035;
+        ctx.stroke();
+
+        // 골드 십자가
+        ctx.fillStyle = '#c59b27';
+        const crossW = size * 0.095;
+        const vH = size * 0.42;
+        const hW = size * 0.30;
+        const cx = size / 2;
+        const cy = size * 0.36;
+
+        // 세로 막대
+        ctx.fillRect(cx - crossW / 2, cy - vH * 0.45, crossW, vH);
+        // 가로 막대
+        ctx.fillRect(cx - hW / 2, cy - vH * 0.18, hW, crossW);
+
+        // 한글 "반여중앙" 텍스트
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `bold ${Math.round(size * 0.175)}px "Noto Sans KR", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('반여중앙', size / 2, size * 0.77);
+
+        return canvas.toDataURL('image/png');
+      }
+
+      try {
+        const icon192 = createIconDataURL(192);
+        const icon512 = createIconDataURL(512);
+
+        // Favicon & Apple Touch Icon 연결
+        let favicon = document.querySelector('link[rel="icon"]');
+        if (!favicon) {
+          favicon = document.createElement('link');
+          favicon.rel = 'icon';
+          document.head.appendChild(favicon);
+        }
+        favicon.href = icon192;
+
+        let appleIcon = document.querySelector('link[rel="apple-touch-icon"]');
+        if (!appleIcon) {
+          appleIcon = document.createElement('link');
+          appleIcon.rel = 'apple-touch-icon';
+          document.head.appendChild(appleIcon);
+        }
+        appleIcon.href = icon192;
+
+        // 동적 Web App Manifest 생성
+        const manifest = {
+          name: '반여중앙교회 성도 관리앱',
+          short_name: '반여중앙',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#1e3a5f',
+          theme_color: '#1e3a5f',
+          icons: [
+            { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+          ]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const manifestURL = URL.createObjectURL(blob);
+        let manifestLink = document.querySelector('link[rel="manifest"]');
+        if (!manifestLink) {
+          manifestLink = document.createElement('link');
+          manifestLink.rel = 'manifest';
+          document.head.appendChild(manifestLink);
+        }
+        manifestLink.href = manifestURL;
+      } catch (e) {
+        console.error('아이콘/매니페스트 생성 오류:', e);
+      }
+    }
+
+    /* =========================================================================
+       3. 유틸리티 함수
+    ========================================================================= */
+    function uid() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getRecentSunday() {
+      const d = new Date();
+      const day = d.getDay();
+      d.setDate(d.getDate() - day);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatCurrency(num) {
+      return Number(num || 0).toLocaleString('ko-KR') + '원';
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function daysBetween(dateStr1, dateStr2) {
+      if (!dateStr1 || !dateStr2) return Infinity;
+      const d1 = new Date(dateStr1);
+      const d2 = new Date(dateStr2);
+      return Math.floor((d2 - d1) / (1000 * 60 * 60 * 24));
+    }
+
+    function simpleHash(str) {
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        hash = ((hash << 5) - hash) + str.charCodeAt(i);
+        hash |= 0;
+      }
+      return 'h_' + Math.abs(hash).toString(36) + '_' + str.length;
+    }
+
+    // 토스트 메시지
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        warning: 'bg-amber-500 text-white',
+        info: 'bg-navy text-white'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-lg text-sm font-medium flex items-center gap-2 fade-in ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    // 커스텀 확인 모달 (confirm() 대체)
+    function showConfirm(title, message, onConfirm) {
+      const backdrop = document.getElementById('confirm-backdrop');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      backdrop.classList.remove('hidden');
+
+      const okBtn = document.getElementById('confirm-ok-btn');
+      const cancelBtn = document.getElementById('confirm-cancel-btn');
+
+      const cleanup = () => {
+        backdrop.classList.add('hidden');
+        okBtn.onclick = null;
+        cancelBtn.onclick = null;
+      };
+
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = () => {
+        cleanup();
+        if (onConfirm) onConfirm();
+      };
+      lucide.createIcons();
+    }
+
+    // 공통 모달 열기/닫기
+    function openModal(title, htmlContent, maxWidthClass = 'max-w-2xl') {
+      const box = document.getElementById('modal-box');
+      box.className = `bg-white rounded-3xl shadow-2xl w-full ${maxWidthClass} max-h-[90vh] flex flex-col overflow-hidden fade-in`;
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = htmlContent;
+      document.getElementById('modal-backdrop').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeModal() {
+      document.getElementById('modal-backdrop').classList.add('hidden');
+    }
+
+    // 클립보드 복사 (iframe 안전 방식)
+    function copyToClipboard(text, successMsg = '클립보드에 복사되었습니다.') {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg, 'success');
+      } catch (e) {
+        showToast('복사에 실패했습니다. 직접 선택하여 복사해주세요.', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // 기기 판별 & 무료 휴대폰 기본 연동 헬퍼 (전화 / 문자 / 카톡 공유)
+    function isIOSDevice() {
+      return /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    }
+
+    function cleanPhoneNumber(phone) {
+      return String(phone || '').replace(/[^0-9+]/g, '');
+    }
+
+    function openSmsApp(phonesInput, bodyText, separator = ',') {
+      const phones = (Array.isArray(phonesInput) ? phonesInput : [phonesInput])
+        .map(cleanPhoneNumber)
+        .filter(Boolean);
+      if (phones.length === 0) {
+        showToast('유효한 전화번호가 없습니다.', 'warning');
+        return;
+      }
+      const sep = isIOSDevice() ? ',' : (separator || ',');
+      const recipientStr = phones.join(sep);
+      const encodedBody = encodeURIComponent(bodyText || '');
+      const queryPrefix = isIOSDevice() ? '&body=' : '?body=';
+      const smsUri = `sms:${recipientStr}${bodyText ? queryPrefix + encodedBody : ''}`;
+      window.location.href = smsUri;
+    }
+
+    async function shareToKakao(title, text) {
+      const shareText = (text || '').trim();
+      if (!shareText) {
+        showToast('공유할 문구를 먼저 입력해주세요.', 'warning');
+        return;
+      }
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: title || '반여중앙교회 안내',
+            text: shareText
+          });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      copyToClipboard(shareText, '문구가 복사되었습니다. 카카오톡에 붙여넣기 하세요!');
+    }
+
+    function getDueScheduledMessages() {
+      const today = getTodayStr();
+      return (appData.scheduledMessages || []).filter(item => {
+        if (item.status === 'sent') return false;
+        const itemDate = (item.scheduledAt || '').slice(0, 10);
+        return itemDate && itemDate <= today;
+      }).sort((a, b) => (a.scheduledAt || '').localeCompare(b.scheduledAt || ''));
+    }
+
+    /* =========================================================================
+       4. 데이터 저장/불러오기 & 글자 크기 조절
+    ========================================================================= */
+    function loadLocalData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.DATA);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appData = {
+            members: Array.isArray(parsed.members) ? parsed.members : [],
+            visitations: Array.isArray(parsed.visitations) ? parsed.visitations : [],
+            offerings: Array.isArray(parsed.offerings) ? parsed.offerings : [],
+            attendance: parsed.attendance && typeof parsed.attendance === 'object' ? parsed.attendance : {},
+            events: Array.isArray(parsed.events) ? parsed.events : [],
+            scheduledMessages: Array.isArray(parsed.scheduledMessages) ? parsed.scheduledMessages : []
+          };
+        }
+      } catch (e) {
+        console.error('로컬 데이터 로드 오류:', e);
+      }
+    }
+
+    function saveLocalData() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.DATA, JSON.stringify(appData));
+      } catch (e) {
+        showToast('저장 공간이 부족하여 저장에 실패했습니다.', 'error');
+      }
+    }
+
+    function initFontScale() {
+      const saved = parseInt(localStorage.getItem(STORAGE_KEYS.FONT_SCALE) || '100', 10);
+      applyFontScale(isNaN(saved) ? 100 : saved);
+    }
+
+    function applyFontScale(percent) {
+      const clamped = Math.max(85, Math.min(135, percent));
+      document.documentElement.style.setProperty('--base-font-size', (16 * clamped / 100) + 'px');
+      localStorage.setItem(STORAGE_KEYS.FONT_SCALE, String(clamped));
+      const label = document.getElementById('font-scale-label');
+      if (label) label.textContent = clamped + '%';
+    }
+
+    function changeFontScale(delta) {
+      const current = parseInt(localStorage.getItem(STORAGE_KEYS.FONT_SCALE) || '100', 10);
+      applyFontScale(current + delta);
+    }
+
+    /* =========================================================================
+       5. 비밀번호 잠금 시스템
+    ========================================================================= */
+    function initLockScreen() {
+      const savedPw = localStorage.getItem(STORAGE_KEYS.PASSWORD);
+      const setupBox = document.getElementById('lock-setup-box');
+      const loginBox = document.getElementById('lock-login-box');
+      document.getElementById('lock-screen').classList.remove('hidden');
+      document.getElementById('app-shell').classList.add('hidden');
+
+      if (!savedPw) {
+        setupBox.classList.remove('hidden');
+        loginBox.classList.add('hidden');
+      } else {
+        setupBox.classList.add('hidden');
+        loginBox.classList.remove('hidden');
+        document.getElementById('login-pw').value = '';
+        document.getElementById('lock-error').classList.add('hidden');
+        setTimeout(() => document.getElementById('login-pw').focus(), 100);
+      }
+    }
+
+    function handleSetupPassword() {
+      const pw1 = document.getElementById('setup-pw-1').value.trim();
+      const pw2 = document.getElementById('setup-pw-2').value.trim();
+      if (pw1.length < 4) {
+        showToast('비밀번호는 4자리 이상으로 설정해주세요.', 'warning');
+        return;
+      }
+      if (pw1 !== pw2) {
+        showToast('비밀번호 확인이 일치하지 않습니다.', 'error');
+        return;
+      }
+      localStorage.setItem(STORAGE_KEYS.PASSWORD, simpleHash(pw1));
+      showToast('비밀번호가 설정되었습니다.', 'success');
+      unlockApp();
+    }
+
+    function handleUnlock() {
+      const input = document.getElementById('login-pw').value.trim();
+      const saved = localStorage.getItem(STORAGE_KEYS.PASSWORD);
+      const errEl = document.getElementById('lock-error');
+      if (simpleHash(input) === saved) {
+        errEl.classList.add('hidden');
+        unlockApp();
+      } else {
+        errEl.textContent = '비밀번호가 올바르지 않습니다.';
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    function unlockApp() {
+      document.getElementById('lock-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      renderDesktopNav();
+      switchTab(uiState.currentTab);
+    }
+
+    function lockApp() {
+      initLockScreen();
+      showToast('앱이 잠겼습니다.', 'info');
+    }
+
+    /* =========================================================================
+       6. 네비게이션 렌더링
+    ========================================================================= */
+    function renderDesktopNav() {
+      const nav = document.getElementById('desktop-nav');
+      nav.innerHTML = MENUS.map(m => {
+        const active = uiState.currentTab === m.id;
+        return `
+          <button onclick="switchTab('${m.id}')" class="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-medium transition ${
+            active ? 'bg-gold text-white shadow-md font-semibold' : 'text-slate-200 hover:bg-white/10'
+          }">
+            <i data-lucide="${m.icon}" class="w-5 h-5 shrink-0"></i>
+            <span class="truncate">${m.label}</span>
+          </button>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function updateMobileNavActive() {
+      const btns = document.querySelectorAll('.mobile-tab-btn');
+      const moreTabs = ['visitations', 'calendar', 'messages', 'settings'];
+      btns.forEach(btn => {
+        const tab = btn.getAttribute('data-mobile-tab');
+        const isActive = (tab === uiState.currentTab) || (tab === 'more' && moreTabs.includes(uiState.currentTab));
+        btn.classList.toggle('text-navy', isActive);
+        btn.classList.toggle('font-bold', isActive);
+        btn.classList.toggle('bg-navy-50', isActive);
+        btn.classList.toggle('text-slate-500', !isActive);
+      });
+    }
+
+    function toggleMobileMoreMenu(show) {
+      const drawer = document.getElementById('mobile-more-drawer');
+      drawer.classList.toggle('hidden', !show);
+      if (show) lucide.createIcons();
+    }
+
+    function switchTab(tabId) {
+      uiState.currentTab = tabId;
+      const menu = MENUS.find(m => m.id === tabId) || MENUS[0];
+      document.getElementById('header-title').textContent = menu.label;
+      document.getElementById('header-subtitle').textContent = menu.subtitle;
+      renderDesktopNav();
+      updateMobileNavActive();
+      renderCurrentTab();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderCurrentTab() {
+      const main = document.getElementById('main-content');
+      switch (uiState.currentTab) {
+        case 'dashboard': main.innerHTML = renderDashboard(); break;
+        case 'members': main.innerHTML = renderMembers(); break;
+        case 'attendance': main.innerHTML = renderAttendance(); break;
+        case 'visitations': main.innerHTML = renderVisitations(); break;
+        case 'offerings': main.innerHTML = renderOfferings(); break;
+        case 'calendar': main.innerHTML = renderCalendar(); break;
+        case 'messages': main.innerHTML = renderMessages(); break;
+        case 'settings': main.innerHTML = renderSettings(); break;
+      }
+      lucide.createIcons();
+    }
+
+    /* =========================================================================
+       7. 분석 헬퍼 (장기결석 / 미심방 / 출석률 / 생일자)
+    ========================================================================= */
+    function getActiveMembers() {
+      return appData.members.filter(m => m.status === '재적' || !m.status);
+    }
+
+    function getMemberLastAttendance(memberId) {
+      const dates = Object.keys(appData.attendance).sort().reverse();
+      for (const d of dates) {
+        const st = appData.attendance[d][memberId];
+        if (st === '출석' || st === '온라인') return d;
+      }
+      return null;
+    }
+
+    function getLongTermAbsentMembers() {
+      const today = getTodayStr();
+      const recordedDates = Object.keys(appData.attendance).sort().reverse();
+      if (recordedDates.length === 0) return [];
+      return getActiveMembers().filter(m => {
+        const last = getMemberLastAttendance(m.id);
+        if (!last) return recordedDates.length >= 4;
+        return daysBetween(last, today) >= 28;
+      });
+    }
+
+    function getUnvisitedMembers(daysThreshold = 90) {
+      const today = getTodayStr();
+      return getActiveMembers().map(m => {
+        const visits = appData.visitations.filter(v => v.memberId === m.id).sort((a, b) => b.date.localeCompare(a.date));
+        const lastDate = visits.length ? visits[0].date : null;
+        const days = lastDate ? daysBetween(lastDate, today) : Infinity;
+        return { member: m, lastDate, days };
+      }).filter(item => item.days >= daysThreshold).sort((a, b) => b.days - a.days);
+    }
+
+    function getMemberAttendanceRate(memberId, year) {
+      const yStr = String(year);
+      const dates = Object.keys(appData.attendance).filter(d => d.startsWith(yStr));
+      if (!dates.length) return { present: 0, online: 0, absent: 0, total: 0, rate: 0 };
+      let present = 0, online = 0, absent = 0;
+      dates.forEach(d => {
+        const st = appData.attendance[d][memberId];
+        if (st === '출석') present++;
+        else if (st === '온라인') online++;
+        else if (st === '결석') absent++;
+      });
+      const total = present + online + absent;
+      const rate = total > 0 ? Math.round(((present + online) / total) * 100) : 0;
+      return { present, online, absent, total, rate };
+    }
+
+    /* =========================================================================
+       8. 메뉴 (1) 대시보드
+    ========================================================================= */
+    function renderDashboard() {
+      const activeMembers = getActiveMembers();
+      const today = getTodayStr();
+      const currentMonth = new Date().getMonth() + 1;
+      const currentMonthPrefix = today.slice(0, 7);
+
+      // 최근 주일 출석률
+      const attDates = Object.keys(appData.attendance).sort().reverse();
+      const latestAttDate = attDates[0] || null;
+      let latestAttRate = 0, latestAttCount = 0;
+      if (latestAttDate && activeMembers.length > 0) {
+        const rec = appData.attendance[latestAttDate] || {};
+        latestAttCount = activeMembers.filter(m => rec[m.id] === '출석' || rec[m.id] === '온라인').length;
+        latestAttRate = Math.round((latestAttCount / activeMembers.length) * 100);
+      }
+
+      // 이달의 헌금 합계
+      const monthOfferingSum = appData.offerings
+        .filter(o => o.date && o.date.startsWith(currentMonthPrefix))
+        .reduce((acc, o) => acc + Number(o.amount || 0), 0);
+
+      // 이달의 생일자
+      const birthdayMembers = activeMembers.filter(m => {
+        if (!m.birthDate) return false;
+        const parts = m.birthDate.split('-');
+        return parts.length >= 2 && parseInt(parts[1], 10) === currentMonth;
+      });
+
+      // 장기 미출석 & 미심방
+      const longAbsent = getLongTermAbsentMembers();
+      const unvisited = getUnvisitedMembers(90);
+
+      // 다가오는 일정 (7일 이내)
+      const upcomingEvents = appData.events
+        .filter(e => {
+          const diff = daysBetween(today, e.date);
+          return diff >= 0 && diff <= 7;
+        })
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      // 오늘/도래한 예약 문자
+      const dueMsgs = getDueScheduledMessages();
+
+      return `
+        <div class="space-y-5">
+          ${dueMsgs.length > 0 ? `
+            <div onclick="uiState.messagesSubTab='scheduled'; switchTab('messages')" class="cursor-pointer rounded-3xl bg-amber-50 border-2 border-amber-300 p-4 sm:p-5 shadow-xs hover:bg-amber-100/70 transition flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-2xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow">
+                  <i data-lucide="clock" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-sm sm:text-base font-bold text-amber-900">오늘/도래한 예약 문자가 ${dueMsgs.length}건 있습니다</div>
+                  <div class="text-xs text-amber-800/80 truncate mt-0.5">${escapeHtml(dueMsgs[0].title || dueMsgs[0].body.slice(0, 30))} · 눌러서 바로 발송하기</div>
+                </div>
+              </div>
+              <span class="px-3.5 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold shrink-0">바로가기</span>
+            </div>
+          ` : ''}
+
+          ${appData.members.length === 0 ? `
+            <div class="rounded-3xl bg-gradient-to-r from-navy to-navy-light text-white p-5 sm:p-6 shadow-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div>
+                <h3 class="text-lg font-bold flex items-center gap-2">
+                  <i data-lucide="sparkles" class="w-5 h-5 text-gold-light"></i>
+                  반여중앙교회 성도 관리앱에 오신 것을 환영합니다!
+                </h3>
+                <p class="text-sm text-slate-200 mt-1">현재 등록된 성도 데이터가 없습니다. 성도를 직접 등록하거나, 설정에서 구글 시트를 연동하거나 샘플 데이터를 불러와 체험해보세요.</p>
+              </div>
+              <div class="flex gap-2 shrink-0">
+                <button onclick="openMemberFormModal()" class="px-4 py-2.5 rounded-xl bg-gold hover:bg-gold-dark text-white text-xs font-bold shadow">성도 등록하기</button>
+                <button onclick="switchTab('settings')" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold">설정 / 샘플</button>
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- 빠른 실행 버튼 -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <button onclick="uiState.attendanceSubTab='check'; switchTab('attendance')" class="flex items-center gap-3 p-3.5 rounded-2xl bg-white border border-slate-200 hover:border-navy shadow-xs transition text-left">
+              <div class="w-10 h-10 rounded-xl bg-navy-50 text-navy flex items-center justify-center shrink-0"><i data-lucide="check-circle-2" class="w-5 h-5"></i></div>
+              <div><div class="text-sm font-bold text-slate-800">주일 출결 체크</div><div class="text-[11px] text-slate-500">원터치 출석</div></div>
+            </button>
+            <button onclick="uiState.offeringSubTab='list'; switchTab('offerings')" class="flex items-center gap-3 p-3.5 rounded-2xl bg-white border border-slate-200 hover:border-gold shadow-xs transition text-left">
+              <div class="w-10 h-10 rounded-xl bg-gold-50 text-gold-dark flex items-center justify-center shrink-0"><i data-lucide="coins" class="w-5 h-5"></i></div>
+              <div><div class="text-sm font-bold text-slate-800">헌금 입력</div><div class="text-[11px] text-slate-500">빠른 연속입력</div></div>
+            </button>
+            <button onclick="uiState.messagesSubTab='group'; switchTab('messages')" class="flex items-center gap-3 p-3.5 rounded-2xl bg-white border border-slate-200 hover:border-sky-400 shadow-xs transition text-left">
+              <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0"><i data-lucide="message-square-text" class="w-5 h-5"></i></div>
+              <div><div class="text-sm font-bold text-slate-800">단체문자·카톡</div><div class="text-[11px] text-slate-500">경조사·예약문자</div></div>
+            </button>
+            <button onclick="openVisitationFormModal()" class="flex items-center gap-3 p-3.5 rounded-2xl bg-white border border-slate-200 hover:border-rose-400 shadow-xs transition text-left">
+              <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0"><i data-lucide="heart-handshake" class="w-5 h-5"></i></div>
+              <div><div class="text-sm font-bold text-slate-800">심방 기록</div><div class="text-[11px] text-slate-500">새 심방 추가</div></div>
+            </button>
+          </div>
+
+          <!-- 핵심 지표 카드 4개 -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs">
+              <div class="flex items-center justify-between text-slate-500 text-xs font-semibold">
+                <span>재적 성도 수</span>
+                <i data-lucide="users" class="w-4 h-4 text-navy"></i>
+              </div>
+              <div class="text-2xl sm:text-3xl font-bold text-navy mt-2">${activeMembers.length}<span class="text-sm font-normal text-slate-500 ml-1">명</span></div>
+              <div class="text-[11px] text-slate-400 mt-1">전체 등록 ${appData.members.length}명</div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs">
+              <div class="flex items-center justify-between text-slate-500 text-xs font-semibold">
+                <span>최근 주일 출석률</span>
+                <i data-lucide="trending-up" class="w-4 h-4 text-emerald-600"></i>
+              </div>
+              <div class="text-2xl sm:text-3xl font-bold text-emerald-600 mt-2">${latestAttRate}<span class="text-sm font-normal text-slate-500 ml-0.5">%</span></div>
+              <div class="text-[11px] text-slate-400 mt-1">${latestAttDate ? `${latestAttDate} (${latestAttCount}명)` : '출결 기록 없음'}</div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs">
+              <div class="flex items-center justify-between text-slate-500 text-xs font-semibold">
+                <span>이달의 헌금 합계</span>
+                <i data-lucide="wallet" class="w-4 h-4 text-gold-dark"></i>
+              </div>
+              <div class="text-xl sm:text-2xl font-bold text-gold-dark mt-2 truncate">${formatCurrency(monthOfferingSum)}</div>
+              <div class="text-[11px] text-slate-400 mt-1">${currentMonth}월 누적</div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs">
+              <div class="flex items-center justify-between text-slate-500 text-xs font-semibold">
+                <span>목양 관심 필요</span>
+                <i data-lucide="bell-ring" class="w-4 h-4 text-rose-500"></i>
+              </div>
+              <div class="text-2xl sm:text-3xl font-bold text-rose-600 mt-2">${longAbsent.length + unvisited.length}<span class="text-sm font-normal text-slate-500 ml-1">건</span></div>
+              <div class="text-[11px] text-slate-400 mt-1">미출석 ${longAbsent.length} · 미심방 ${unvisited.length}</div>
+            </div>
+          </div>
+
+          <!-- 하단 3단 정보 패널 -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <!-- 다가오는 일정 -->
+            <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-bold text-navy flex items-center gap-2"><i data-lucide="calendar" class="w-4 h-4 text-gold"></i> 다가오는 일정 (7일 이내)</h3>
+                <button onclick="switchTab('calendar')" class="text-xs text-navy hover:underline">전체보기</button>
+              </div>
+              ${upcomingEvents.length === 0 ? `<p class="text-xs text-slate-400 py-6 text-center">7일 이내 예정된 일정이 없습니다.</p>` : `
+                <div class="space-y-2">
+                  ${upcomingEvents.map(e => `
+                    <div class="flex items-center justify-between p-2.5 rounded-2xl bg-slate-50 border border-slate-100">
+                      <div class="min-w-0">
+                        <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold ${getEventBadgeClass(e.type)} mr-1.5">${escapeHtml(e.type)}</span>
+                        <span class="text-sm font-semibold text-slate-800">${escapeHtml(e.title)}</span>
+                      </div>
+                      <span class="text-xs font-medium text-slate-500 shrink-0 ml-2">${e.date.slice(5)}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+
+            <!-- 이달의 생일자 -->
+            <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-bold text-navy flex items-center gap-2"><i data-lucide="cake" class="w-4 h-4 text-pink-500"></i> ${currentMonth}월 생일자</h3>
+                <span class="text-xs font-semibold text-pink-600 bg-pink-50 px-2 py-0.5 rounded-full">${birthdayMembers.length}명</span>
+              </div>
+              ${birthdayMembers.length === 0 ? `<p class="text-xs text-slate-400 py-6 text-center">이달의 생일자가 없습니다.</p>` : `
+                <div class="space-y-2 max-h-52 overflow-y-auto">
+                  ${birthdayMembers.map(m => `
+                    <div onclick="openMemberDetailModal('${m.id}')" class="cursor-pointer flex items-center justify-between p-2.5 rounded-2xl bg-slate-50 hover:bg-pink-50/50 border border-slate-100 transition">
+                      <div>
+                        <span class="text-sm font-bold text-slate-800">${escapeHtml(m.name)}</span>
+                        <span class="text-xs text-slate-500 ml-1">${escapeHtml(m.role)}</span>
+                      </div>
+                      <span class="text-xs text-slate-500">${escapeHtml(m.birthDate)} (${escapeHtml(m.calendarType || '양력')})</span>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+
+            <!-- 장기 미출석 / 미심방 알림 -->
+            <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-bold text-navy flex items-center gap-2"><i data-lucide="alert-circle" class="w-4 h-4 text-rose-500"></i> 장기 미출석 / 미심방</h3>
+              </div>
+              <div class="space-y-3">
+                <div>
+                  <div class="text-xs font-semibold text-rose-600 mb-1.5">4주 이상 미출석 (${longAbsent.length}명)</div>
+                  ${longAbsent.length === 0 ? `<p class="text-xs text-slate-400">해당 성도가 없습니다.</p>` : `
+                    <div class="flex flex-wrap gap-1.5">
+                      ${longAbsent.slice(0, 8).map(m => `<button onclick="openMemberDetailModal('${m.id}')" class="px-2.5 py-1 rounded-xl bg-rose-50 text-rose-700 text-xs font-semibold hover:bg-rose-100">${escapeHtml(m.name)} ${escapeHtml(m.role)}</button>`).join('')}
+                      ${longAbsent.length > 8 ? `<span class="text-xs text-slate-400 self-center">외 ${longAbsent.length - 8}명</span>` : ''}
+                    </div>
+                  `}
+                </div>
+                <div class="pt-2 border-t border-slate-100">
+                  <div class="text-xs font-semibold text-amber-700 mb-1.5">90일 이상 미심방 (${unvisited.length}명)</div>
+                  ${unvisited.length === 0 ? `<p class="text-xs text-slate-400">해당 성도가 없습니다.</p>` : `
+                    <div class="flex flex-wrap gap-1.5">
+                      ${unvisited.slice(0, 8).map(u => `<button onclick="openMemberDetailModal('${u.member.id}')" class="px-2.5 py-1 rounded-xl bg-amber-50 text-amber-800 text-xs font-semibold hover:bg-amber-100">${escapeHtml(u.member.name)}</button>`).join('')}
+                      ${unvisited.length > 8 ? `<span class="text-xs text-slate-400 self-center">외 ${unvisited.length - 8}명</span>` : ''}
+                    </div>
+                  `}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       9. 메뉴 (2) 성도 교적부
+    ========================================================================= */
+    function renderMembers() {
+      const districts = ['전체', ...new Set(appData.members.map(m => m.district).filter(Boolean))];
+      const q = uiState.memberSearch.trim().toLowerCase();
+
+      const filtered = appData.members.filter(m => {
+        if (uiState.memberRoleFilter !== '전체' && m.role !== uiState.memberRoleFilter) return false;
+        if (uiState.memberDistrictFilter !== '전체' && (m.district || '') !== uiState.memberDistrictFilter) return false;
+        if (uiState.memberStatusFilter !== '전체' && (m.status || '재적') !== uiState.memberStatusFilter) return false;
+        if (q) {
+          const hay = `${m.name} ${m.phone} ${m.district} ${m.role} ${m.address}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      }).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+
+      return `
+        <div class="space-y-4">
+          <!-- 상단 검색 & 필터 바 -->
+          <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-xs space-y-3">
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <div class="relative flex-1">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input type="text" value="${escapeHtml(uiState.memberSearch)}" oninput="uiState.memberSearch=this.value; renderCurrentTab()" placeholder="이름, 연락처, 구역, 직분 검색..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-navy outline-none" />
+              </div>
+              <button onclick="openMemberFormModal()" class="px-4 py-2.5 rounded-xl bg-navy hover:bg-navy-dark text-white text-sm font-semibold flex items-center justify-center gap-1.5 shadow-xs shrink-0">
+                <i data-lucide="user-plus" class="w-4 h-4"></i> 새 성도 등록
+              </button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <select onchange="uiState.memberRoleFilter=this.value; renderCurrentTab()" class="rounded-xl border border-slate-200 px-3 py-2 text-xs sm:text-sm bg-slate-50">
+                <option value="전체" ${uiState.memberRoleFilter==='전체'?'selected':''}>직분: 전체</option>
+                ${ROLES.map(r => `<option value="${r}" ${uiState.memberRoleFilter===r?'selected':''}>${r}</option>`).join('')}
+              </select>
+              <select onchange="uiState.memberDistrictFilter=this.value; renderCurrentTab()" class="rounded-xl border border-slate-200 px-3 py-2 text-xs sm:text-sm bg-slate-50">
+                ${districts.map(d => `<option value="${escapeHtml(d)}" ${uiState.memberDistrictFilter===d?'selected':''}>구역: ${escapeHtml(d)}</option>`).join('')}
+              </select>
+              <select onchange="uiState.memberStatusFilter=this.value; renderCurrentTab()" class="rounded-xl border border-slate-200 px-3 py-2 text-xs sm:text-sm bg-slate-50">
+                <option value="전체" ${uiState.memberStatusFilter==='전체'?'selected':''}>상태: 전체</option>
+                ${MEMBER_STATUSES.map(s => `<option value="${s}" ${uiState.memberStatusFilter===s?'selected':''}>${s}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div class="text-xs font-semibold text-slate-500 px-1">검색 결과: <span class="text-navy font-bold">${filtered.length}</span>명</div>
+
+          <!-- 성도 리스트 (모바일 카드 / PC 그리드) -->
+          ${filtered.length === 0 ? `
+            <div class="bg-white rounded-3xl p-10 text-center border border-slate-200 text-slate-400 text-sm">
+              조건에 맞는 성도가 없습니다.
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+              ${filtered.map(m => `
+                <div onclick="openMemberDetailModal('${m.id}')" class="cursor-pointer bg-white rounded-2xl p-4 border border-slate-200 hover:border-navy hover:shadow-md transition flex flex-col justify-between gap-3">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <div class="w-11 h-11 rounded-2xl bg-navy-50 text-navy font-bold flex items-center justify-center shrink-0 text-base">
+                        ${escapeHtml(m.name.slice(0, 1))}
+                      </div>
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <span class="font-bold text-slate-900 text-base">${escapeHtml(m.name)}</span>
+                          <span class="px-2 py-0.5 rounded-lg bg-gold-50 text-gold-dark text-[11px] font-bold">${escapeHtml(m.role || '성도')}</span>
+                          ${m.status && m.status !== '재적' ? `<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-semibold">${escapeHtml(m.status)}</span>` : ''}
+                        </div>
+                        <div class="text-xs text-slate-500 mt-0.5 truncate">${escapeHtml(m.district || '구역 미지정')} · ${escapeHtml(m.gender || '')} · ${escapeHtml(m.baptism || '미세례')}</div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between pt-2.5 border-t border-slate-100 text-xs">
+                    <span class="text-slate-600 font-medium">${escapeHtml(m.phone || '연락처 없음')}</span>
+                    <div class="flex items-center gap-1.5" onclick="event.stopPropagation()">
+                      ${m.phone ? `
+                        <a href="tel:${cleanPhoneNumber(m.phone)}" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-semibold flex items-center gap-1" title="전화걸기"><i data-lucide="phone" class="w-3.5 h-3.5"></i>전화</a>
+                        <button onclick="openIndividualSmsModal('${m.id}')" class="px-2.5 py-1.5 rounded-xl bg-sky-50 text-sky-700 hover:bg-sky-100 font-semibold flex items-center gap-1" title="문자 보내기"><i data-lucide="message-square" class="w-3.5 h-3.5"></i>문자</button>
+                      ` : ''}
+                      <button onclick="openMemberFormModal('${m.id}')" class="p-2 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200" title="수정"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function openMemberFormModal(memberId = null) {
+      const m = memberId ? appData.members.find(x => x.id === memberId) : null;
+      const html = `
+        <form id="member-form" onsubmit="saveMember(event, '${memberId || ''}')" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">성명 *</label>
+              <input name="name" required value="${escapeHtml(m?.name || '')}" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" placeholder="홍길동" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">직분</label>
+              <select name="role" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white">
+                ${ROLES.map(r => `<option value="${r}" ${(m?.role || '성도')===r?'selected':''}>${r}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">성별</label>
+              <select name="gender" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white">
+                <option value="남" ${(m?.gender||'남')==='남'?'selected':''}>남</option>
+                <option value="여" ${m?.gender==='여'?'selected':''}>여</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">상태</label>
+              <select name="status" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white">
+                ${MEMBER_STATUSES.map(s => `<option value="${s}" ${(m?.status || '재적')===s?'selected':''}>${s}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">생년월일</label>
+              <div class="flex gap-1.5">
+                <input type="date" name="birthDate" value="${escapeHtml(m?.birthDate || '')}" class="flex-1 rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
+                <select name="calendarType" class="rounded-xl border border-slate-300 px-2.5 py-2.5 text-xs bg-white">
+                  <option value="양력" ${(m?.calendarType||'양력')==='양력'?'selected':''}>양력</option>
+                  <option value="음력" ${m?.calendarType==='음력'?'selected':''}>음력</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">연락처</label>
+              <input name="phone" type="tel" value="${escapeHtml(m?.phone || '')}" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" placeholder="010-0000-0000" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">구역 / 목장</label>
+              <input name="district" value="${escapeHtml(m?.district || '')}" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" placeholder="예: 1교구 2구역" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">가족관계</label>
+              <input name="family" value="${escapeHtml(m?.family || '')}" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" placeholder="예: 배우자 김영희 권사" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">등록일</label>
+              <input type="date" name="regDate" value="${escapeHtml(m?.regDate || getTodayStr())}" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">세례 여부</label>
+              <select name="baptism" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white">
+                ${BAPTISM_TYPES.map(b => `<option value="${b}" ${(m?.baptism || '세례')===b?'selected':''}>${b}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">주소</label>
+            <input name="address" value="${escapeHtml(m?.address || '')}" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" placeholder="부산광역시 해운대구 반여동..." />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">기도제목</label>
+            <textarea name="prayer" rows="2" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">${escapeHtml(m?.prayer || '')}</textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">메모</label>
+            <textarea name="memo" rows="2" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">${escapeHtml(m?.memo || '')}</textarea>
+          </div>
+          <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">취소</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-navy hover:bg-navy-dark text-white text-sm font-semibold">저장하기</button>
+          </div>
+        </form>
+      `;
+      openModal(m ? '성도 정보 수정' : '새 성도 등록', html);
+    }
+
+    function saveMember(e, memberId) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const obj = {
+        id: memberId || uid(),
+        name: fd.get('name').trim(),
+        role: fd.get('role'),
+        gender: fd.get('gender'),
+        status: fd.get('status'),
+        birthDate: fd.get('birthDate'),
+        calendarType: fd.get('calendarType'),
+        phone: fd.get('phone').trim(),
+        district: fd.get('district').trim(),
+        family: fd.get('family').trim(),
+        regDate: fd.get('regDate'),
+        baptism: fd.get('baptism'),
+        address: fd.get('address').trim(),
+        prayer: fd.get('prayer').trim(),
+        memo: fd.get('memo').trim()
+      };
+      if (memberId) {
+        const idx = appData.members.findIndex(x => x.id === memberId);
+        if (idx >= 0) appData.members[idx] = obj;
+      } else {
+        appData.members.push(obj);
+      }
+      saveLocalData();
+      closeModal();
+      showToast('성도 정보가 저장되었습니다.', 'success');
+      renderCurrentTab();
+    }
+
+    function deleteMember(memberId) {
+      const m = appData.members.find(x => x.id === memberId);
+      if (!m) return;
+      showConfirm('성도 삭제', `'${m.name}' 성도 정보를 삭제하시겠습니까?\n(기존 헌금/심방 기록은 유지됩니다.)`, () => {
+        appData.members = appData.members.filter(x => x.id !== memberId);
+        saveLocalData();
+        closeModal();
+        showToast('삭제되었습니다.', 'info');
+        renderCurrentTab();
+      });
+    }
+
+    function openMemberDetailModal(memberId) {
+      const m = appData.members.find(x => x.id === memberId);
+      if (!m) return;
+      const year = new Date().getFullYear();
+      const att = getMemberAttendanceRate(m.id, year);
+      const visits = appData.visitations.filter(v => v.memberId === m.id).sort((a, b) => b.date.localeCompare(a.date));
+      const yearOffering = appData.offerings
+        .filter(o => (o.memberId === m.id || o.memberName === m.name) && o.date && o.date.startsWith(String(year)))
+        .reduce((s, o) => s + Number(o.amount || 0), 0);
+
+      const html = `
+        <div class="space-y-5">
+          <div class="flex items-start justify-between gap-3 bg-navy-50 rounded-2xl p-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <h4 class="text-xl font-bold text-navy">${escapeHtml(m.name)}</h4>
+                <span class="px-2.5 py-0.5 rounded-lg bg-gold text-white text-xs font-bold">${escapeHtml(m.role)}</span>
+                <span class="px-2 py-0.5 rounded-lg bg-white text-slate-600 text-xs font-semibold">${escapeHtml(m.status || '재적')}</span>
+              </div>
+              <p class="text-xs text-slate-600 mt-1">${escapeHtml(m.district || '구역 미지정')} · ${escapeHtml(m.gender || '')} · ${escapeHtml(m.baptism || '')}</p>
+            </div>
+            <div class="flex gap-1.5 shrink-0">
+              ${m.phone ? `
+                <a href="tel:${cleanPhoneNumber(m.phone)}" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1"><i data-lucide="phone" class="w-3.5 h-3.5"></i> 전화</a>
+                <button onclick="openIndividualSmsModal('${m.id}')" class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold flex items-center gap-1"><i data-lucide="message-square" class="w-3.5 h-3.5"></i> 문자</button>
+              ` : ''}
+            </div>
+          </div>
+
+          <!-- 통합 요약 3카드 -->
+          <div class="grid grid-cols-3 gap-2.5 text-center">
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+              <div class="text-[11px] text-slate-500">${year}년 출석률</div>
+              <div class="text-lg font-bold text-emerald-600 mt-0.5">${att.rate}%</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+              <div class="text-[11px] text-slate-500">총 심방 횟수</div>
+              <div class="text-lg font-bold text-navy mt-0.5">${visits.length}회</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+              <div class="text-[11px] text-slate-500">${year}년 헌금</div>
+              <div class="text-sm sm:text-base font-bold text-gold-dark mt-1 truncate">${formatCurrency(yearOffering)}</div>
+            </div>
+          </div>
+
+          <!-- 기본 정보 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm bg-white border border-slate-200 rounded-2xl p-4">
+            <div><span class="text-slate-400 text-xs block">연락처</span>${escapeHtml(m.phone || '-')}</div>
+            <div><span class="text-slate-400 text-xs block">생년월일</span>${escapeHtml(m.birthDate || '-')} (${escapeHtml(m.calendarType || '양력')})</div>
+            <div><span class="text-slate-400 text-xs block">가족관계</span>${escapeHtml(m.family || '-')}</div>
+            <div><span class="text-slate-400 text-xs block">등록일</span>${escapeHtml(m.regDate || '-')}</div>
+            <div class="sm:col-span-2"><span class="text-slate-400 text-xs block">주소</span>${escapeHtml(m.address || '-')}</div>
+            <div class="sm:col-span-2"><span class="text-slate-400 text-xs block">기도제목</span>${escapeHtml(m.prayer || '-')}</div>
+            <div class="sm:col-span-2"><span class="text-slate-400 text-xs block">메모</span>${escapeHtml(m.memo || '-')}</div>
+          </div>
+
+          <!-- 최근 심방 이력 -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h5 class="text-sm font-bold text-navy">심방 이력</h5>
+              <button onclick="closeModal(); openVisitationFormModal(null, '${m.id}')" class="text-xs font-semibold text-navy hover:underline">+ 심방 기록 추가</button>
+            </div>
+            ${visits.length === 0 ? `<p class="text-xs text-slate-400 bg-slate-50 p-3 rounded-xl text-center">심방 기록이 없습니다.</p>` : `
+              <div class="space-y-2 max-h-40 overflow-y-auto">
+                ${visits.map(v => `
+                  <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs">
+                    <div class="flex justify-between font-semibold text-slate-700 mb-1">
+                      <span>${v.date} · ${escapeHtml(v.type)}</span>
+                      <span class="text-slate-400">${escapeHtml(v.minister || '')}</span>
+                    </div>
+                    <p class="text-slate-600">${escapeHtml(v.content)}</p>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+
+          <div class="flex justify-between pt-3 border-t border-slate-100">
+            <button onclick="deleteMember('${m.id}')" class="px-3.5 py-2 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-semibold">삭제</button>
+            <div class="flex gap-2">
+              <button onclick="closeModal(); openMemberFormModal('${m.id}')" class="px-4 py-2 rounded-xl bg-navy text-white text-xs font-semibold">정보 수정</button>
+              <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">닫기</button>
+            </div>
+          </div>
+        </div>
+      `;
+      openModal('성도 통합 상세 정보', html);
+    }
+
+    /* =========================================================================
+       10. 메뉴 (3) 출결 관리 & 통계
+    ========================================================================= */
+    function renderAttendance() {
+      return `
+        <div class="space-y-4">
+          <div class="flex bg-white p-1.5 rounded-2xl border border-slate-200 shadow-xs">
+            <button onclick="uiState.attendanceSubTab='check'; renderCurrentTab()" class="flex-1 py-2.5 rounded-xl text-sm font-bold transition ${uiState.attendanceSubTab==='check' ? 'bg-navy text-white shadow' : 'text-slate-600 hover:bg-slate-50'}">주일 출결 체크</button>
+            <button onclick="uiState.attendanceSubTab='stats'; renderCurrentTab()" class="flex-1 py-2.5 rounded-xl text-sm font-bold transition ${uiState.attendanceSubTab==='stats' ? 'bg-navy text-white shadow' : 'text-slate-600 hover:bg-slate-50'}">출결 통계 현황</button>
+          </div>
+          ${uiState.attendanceSubTab === 'check' ? renderAttendanceCheck() : renderAttendanceStats()}
+        </div>
+      `;
+    }
+
+    function renderAttendanceCheck() {
+      const active = getActiveMembers();
+      const districts = ['전체', ...new Set(active.map(m => m.district).filter(Boolean))];
+      const rec = appData.attendance[uiState.attendanceDate] || {};
+
+      const filtered = active.filter(m => {
+        if (uiState.attendanceDistrictFilter !== '전체' && (m.district || '') !== uiState.attendanceDistrictFilter) return false;
+        if (uiState.attendanceRoleFilter !== '전체' && m.role !== uiState.attendanceRoleFilter) return false;
+        return true;
+      }).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+
+      const countP = filtered.filter(m => rec[m.id] === '출석').length;
+      const countO = filtered.filter(m => rec[m.id] === '온라인').length;
+      const countA = filtered.filter(m => rec[m.id] === '결석').length;
+
+      return `
+        <div class="space-y-4">
+          <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-xs space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <label class="text-xs font-bold text-slate-600">출결 날짜:</label>
+                <input type="date" value="${uiState.attendanceDate}" onchange="uiState.attendanceDate=this.value; renderCurrentTab()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-navy" />
+              </div>
+              <div class="flex gap-2">
+                <button onclick="markAllAttendance('출석')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">전원 출석</button>
+                <button onclick="saveLocalData(); showToast('${uiState.attendanceDate} 출결이 저장되었습니다.', 'success')" class="px-3.5 py-2 rounded-xl bg-navy hover:bg-navy-dark text-white text-xs font-bold">저장</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <select onchange="uiState.attendanceDistrictFilter=this.value; renderCurrentTab()" class="rounded-xl border border-slate-200 px-3 py-2 text-xs sm:text-sm bg-slate-50">
+                ${districts.map(d => `<option value="${escapeHtml(d)}" ${uiState.attendanceDistrictFilter===d?'selected':''}>구역: ${escapeHtml(d)}</option>`).join('')}
+              </select>
+              <select onchange="uiState.attendanceRoleFilter=this.value; renderCurrentTab()" class="rounded-xl border border-slate-200 px-3 py-2 text-xs sm:text-sm bg-slate-50">
+                <option value="전체" ${uiState.attendanceRoleFilter==='전체'?'selected':''}>직분: 전체</option>
+                ${ROLES.map(r => `<option value="${r}" ${uiState.attendanceRoleFilter===r?'selected':''}>${r}</option>`).join('')}
+              </select>
+            </div>
+            <div class="flex items-center gap-3 text-xs font-semibold pt-1">
+              <span class="text-emerald-600">출석 ${countP}</span>
+              <span class="text-sky-600">온라인 ${countO}</span>
+              <span class="text-rose-600">결석 ${countA}</span>
+              <span class="text-slate-400">미체크 ${filtered.length - countP - countO - countA}</span>
+            </div>
+          </div>
+
+          ${filtered.length === 0 ? `<div class="bg-white rounded-3xl p-8 text-center text-sm text-slate-400 border border-slate-200">재적 성도가 없습니다.</div>` : `
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              ${filtered.map(m => {
+                const st = rec[m.id] || '';
+                return `
+                  <div class="bg-white rounded-2xl p-3.5 border border-slate-200 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="font-bold text-slate-800 text-sm truncate">${escapeHtml(m.name)} <span class="text-xs font-normal text-slate-500">${escapeHtml(m.role)}</span></div>
+                      <div class="text-[11px] text-slate-400 truncate">${escapeHtml(m.district || '구역 미지정')}</div>
+                    </div>
+                    <div class="flex gap-1 shrink-0">
+                      <button onclick="setAttendanceStatus('${m.id}','출석')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold transition ${st==='출석' ? 'bg-emerald-600 text-white shadow-xs' : 'bg-slate-100 text-slate-500 hover:bg-emerald-50'}">출석</button>
+                      <button onclick="setAttendanceStatus('${m.id}','온라인')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold transition ${st==='온라인' ? 'bg-sky-600 text-white shadow-xs' : 'bg-slate-100 text-slate-500 hover:bg-sky-50'}">온라인</button>
+                      <button onclick="setAttendanceStatus('${m.id}','결석')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold transition ${st==='결석' ? 'bg-rose-500 text-white shadow-xs' : 'bg-slate-100 text-slate-500 hover:bg-rose-50'}">결석</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function setAttendanceStatus(memberId, status) {
+      if (!appData.attendance[uiState.attendanceDate]) appData.attendance[uiState.attendanceDate] = {};
+      appData.attendance[uiState.attendanceDate][memberId] = status;
+      saveLocalData();
+      renderCurrentTab();
+    }
+
+    function markAllAttendance(status) {
+      if (!appData.attendance[uiState.attendanceDate]) appData.attendance[uiState.attendanceDate] = {};
+      getActiveMembers().forEach(m => {
+        if (uiState.attendanceDistrictFilter !== '전체' && (m.district || '') !== uiState.attendanceDistrictFilter) return;
+        if (uiState.attendanceRoleFilter !== '전체' && m.role !== uiState.attendanceRoleFilter) return;
+        appData.attendance[uiState.attendanceDate][m.id] = status;
+      });
+      saveLocalData();
+      renderCurrentTab();
+      showToast('표시된 성도 전원 출석 처리되었습니다.', 'success');
+    }
+
+    function renderAttendanceStats() {
+      const active = getActiveMembers();
+      const allDates = Object.keys(appData.attendance).sort();
+      const yStr = String(uiState.statsYear);
+
+      let targetDates = [];
+      if (uiState.statsMode === 'sunday') {
+        targetDates = appData.attendance[uiState.statsSunday] ? [uiState.statsSunday] : [];
+      } else if (uiState.statsMode === 'monthly') {
+        const prefix = `${yStr}-${String(uiState.statsMonth).padStart(2, '0')}`;
+        targetDates = allDates.filter(d => d.startsWith(prefix));
+      } else if (uiState.statsMode === 'quarterly') {
+        const startM = (uiState.statsQuarter - 1) * 3 + 1;
+        const endM = startM + 2;
+        targetDates = allDates.filter(d => {
+          if (!d.startsWith(yStr)) return false;
+          const m = parseInt(d.slice(5, 7), 10);
+          return m >= startM && m <= endM;
+        });
+      } else {
+        targetDates = allDates.filter(d => d.startsWith(yStr));
+      }
+
+      const longAbsentIds = new Set(getLongTermAbsentMembers().map(m => m.id));
+      let totalPossible = 0, totalAttended = 0;
+
+      const rows = active.map(m => {
+        let p = 0, o = 0, a = 0;
+        targetDates.forEach(d => {
+          const st = (appData.attendance[d] || {})[m.id];
+          if (st === '출석') p++;
+          else if (st === '온라인') o++;
+          else if (st === '결석') a++;
+        });
+        const denom = targetDates.length;
+        const rate = denom > 0 ? Math.round(((p + o) / denom) * 100) : 0;
+        totalPossible += denom;
+        totalAttended += (p + o);
+        return { m, p, o, a, rate, isLongAbsent: longAbsentIds.has(m.id) };
+      }).sort((x, y) => y.rate - x.rate);
+
+      const overallRate = totalPossible > 0 ? Math.round((totalAttended / totalPossible) * 100) : 0;
+
+      return `
+        <div class="space-y-4">
+          <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-xs space-y-3">
+            <div class="flex flex-wrap gap-1.5">
+              ${[
+                { id: 'sunday', label: '주일별' },
+                { id: 'monthly', label: '월별' },
+                { id: 'quarterly', label: '분기별' },
+                { id: 'yearly', label: '연별' }
+              ].map(t => `
+                <button onclick="uiState.statsMode='${t.id}'; renderCurrentTab()" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${uiState.statsMode===t.id ? 'bg-gold text-white' : 'bg-slate-100 text-slate-600'}">${t.label}</button>
+              `).join('')}
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              ${uiState.statsMode === 'sunday' ? `
+                <input type="date" value="${uiState.statsSunday}" onchange="uiState.statsSunday=this.value; renderCurrentTab()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              ` : `
+                <select onchange="uiState.statsYear=Number(this.value); renderCurrentTab()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                  ${[2024, 2025, 2026, 2027].map(y => `<option value="${y}" ${uiState.statsYear===y?'selected':''}>${y}년</option>`).join('')}
+                </select>
+                ${uiState.statsMode === 'monthly' ? `
+                  <select onchange="uiState.statsMonth=Number(this.value); renderCurrentTab()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                    ${Array.from({length:12},(_,i)=>i+1).map(m => `<option value="${m}" ${uiState.statsMonth===m?'selected':''}>${m}월</option>`).join('')}
+                  </select>
+                ` : ''}
+                ${uiState.statsMode === 'quarterly' ? `
+                  <select onchange="uiState.statsQuarter=Number(this.value); renderCurrentTab()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                    ${[1,2,3,4].map(q => `<option value="${q}" ${uiState.statsQuarter===q?'selected':''}>${q}분기</option>`).join('')}
+                  </select>
+                ` : ''}
+              `}
+              <span class="text-xs text-slate-500 ml-auto">집계 주일 수: <strong>${targetDates.length}회</strong></span>
+            </div>
+          </div>
+
+          <!-- 전체 요약 -->
+          <div class="bg-gradient-to-r from-navy to-navy-light text-white rounded-3xl p-5 flex items-center justify-between shadow">
+            <div>
+              <div class="text-xs text-slate-200">선택 기간 교회 전체 평균 출석률</div>
+              <div class="text-3xl font-bold mt-1">${overallRate}%</div>
+            </div>
+            <div class="text-right text-xs text-slate-200">
+              <div>재적 성도: ${active.length}명</div>
+              <div class="mt-1">장기 결석(4주+): <span class="text-amber-300 font-bold">${longAbsentIds.size}명</span></div>
+            </div>
+          </div>
+
+          <!-- 성도별 출석률 테이블 -->
+          <div class="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
+                  <tr>
+                    <th class="px-4 py-3">성도명</th>
+                    <th class="px-3 py-3 text-center">출석</th>
+                    <th class="px-3 py-3 text-center">온라인</th>
+                    <th class="px-3 py-3 text-center">결석</th>
+                    <th class="px-4 py-3">출석률</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${rows.length === 0 ? `<tr><td colspan="5" class="p-8 text-center text-slate-400 text-xs">데이터가 없습니다.</td></tr>` : rows.map(r => `
+                    <tr class="hover:bg-slate-50/70">
+                      <td class="px-4 py-3 whitespace-nowrap">
+                        <span class="font-bold text-slate-800">${escapeHtml(r.m.name)}</span>
+                        <span class="text-xs text-slate-400 ml-1">${escapeHtml(r.m.role)}</span>
+                        ${r.isLongAbsent ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">장기결석</span>` : ''}
+                      </td>
+                      <td class="px-3 py-3 text-center font-semibold text-emerald-600">${r.p}</td>
+                      <td class="px-3 py-3 text-center font-semibold text-sky-600">${r.o}</td>
+                      <td class="px-3 py-3 text-center font-semibold text-rose-500">${r.a}</td>
+                      <td class="px-4 py-3 min-w-[130px]">
+                        <div class="flex items-center gap-2">
+                          <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                            <div class="h-full bg-navy rounded-full" style="width:${r.rate}%"></div>
+                          </div>
+                          <span class="text-xs font-bold text-navy w-9 text-right">${r.rate}%</span>
+                        </div>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       11. 메뉴 (4) 심방 기록
+    ========================================================================= */
+    function renderVisitations() {
+      const unvisited = getUnvisitedMembers(90);
+      const q = uiState.visitationSearch.trim().toLowerCase();
+
+      const filtered = appData.visitations.filter(v => {
+        const m = appData.members.find(x => x.id === v.memberId);
+        const mName = m ? m.name : '(삭제된 성도)';
+        if (uiState.visitationTypeFilter !== '전체' && v.type !== uiState.visitationTypeFilter) return false;
+        if (q && !`${mName} ${v.content} ${v.minister} ${v.prayer}`.toLowerCase().includes(q)) return false;
+        return true;
+      }).sort((a, b) => b.date.localeCompare(a.date));
+
+      return `
+        <div class="space-y-4">
+          <div class="flex bg-white p-1.5 rounded-2xl border border-slate-200 shadow-xs">
+            <button onclick="uiState.visitationSubTab='list'; renderCurrentTab()" class="flex-1 py-2.5 rounded-xl text-sm font-bold transition ${uiState.visitationSubTab==='list' ? 'bg-navy text-white shadow' : 'text-slate-600'}">심방 기록 목록</button>
+            <button onclick="uiState.visitationSubTab='unvisited'; renderCurrentTab()" class="flex-1 py-2.5 rounded-xl text-sm font-bold transition ${uiState.visitationSubTab==='unvisited' ? 'bg-navy text-white shadow' : 'text-slate-600'}">미심방 성도 (${unvisited.length})</button>
+          </div>
+
+          ${uiState.visitationSubTab === 'list' ? `
+            <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-xs flex flex-col sm:flex-row gap-2.5">
+              <input type="text" value="${escapeHtml(uiState.visitationSearch)}" oninput="uiState.visitationSearch=this.value; renderCurrentTab()" placeholder="성도명, 심방내용, 담당자 검색..." class="flex-1 rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" />
+              <select onchange="uiState.visitationTypeFilter=this.value; renderCurrentTab()" class="rounded-xl border border-slate-200 px-3 py-2.5 text-sm bg-slate-50">
+                <option value="전체">유형: 전체</option>
+                ${VISITATION_TYPES.map(t => `<option value="${t}" ${uiState.visitationTypeFilter===t?'selected':''}>${t}</option>`).join('')}
+              </select>
+              <button onclick="openVisitationFormModal()" class="px-4 py-2.5 rounded-xl bg-navy text-white text-sm font-semibold shrink-0">+ 심방 기록</button>
+            </div>
+
+            ${filtered.length === 0 ? `<div class="bg-white rounded-3xl p-10 text-center text-slate-400 text-sm border border-slate-200">심방 기록이 없습니다.</div>` : `
+              <div class="space-y-3">
+                ${filtered.map(v => {
+                  const m = appData.members.find(x => x.id === v.memberId);
+                  return `
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-2">
+                      <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 flex-wrap">
+                          <span class="font-bold text-navy text-base">${escapeHtml(m ? m.name : '(미등록)')}</span>
+                          <span class="px-2 py-0.5 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">${escapeHtml(v.type)}</span>
+                          <span class="text-xs text-slate-400">${v.date}</span>
+                        </div>
+                        <div class="flex items-center gap-1">
+                          <span class="text-xs text-slate-500 mr-1">${escapeHtml(v.minister || '')}</span>
+                          <button onclick="openVisitationFormModal('${v.id}')" class="p-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                          <button onclick="deleteVisitation('${v.id}')" class="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        </div>
+                      </div>
+                      <p class="text-sm text-slate-700 whitespace-pre-line">${escapeHtml(v.content)}</p>
+                      ${v.prayer ? `<div class="text-xs bg-gold-50 text-navy p-2.5 rounded-xl"><strong>기도제목:</strong> ${escapeHtml(v.prayer)}</div>` : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          ` : `
+            <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-xs">
+              <p class="text-xs text-slate-500 mb-3">최근 90일 이내 심방 기록이 없는 재적 성도 목록입니다.</p>
+              ${unvisited.length === 0 ? `<p class="text-center py-8 text-sm text-slate-400">모든 재적 성도가 최근 90일 이내에 심방되었습니다!</p>` : `
+                <div class="divide-y divide-slate-100">
+                  ${unvisited.map(u => `
+                    <div class="py-3 flex flex-wrap items-center justify-between gap-2">
+                      <div class="min-w-0">
+                        <span class="font-bold text-slate-800">${escapeHtml(u.member.name)}</span>
+                        <span class="text-xs text-slate-500 ml-1">${escapeHtml(u.member.role)} · ${escapeHtml(u.member.district || '')}</span>
+                        <div class="text-xs text-amber-700 mt-0.5">${u.lastDate ? `마지막 심방: ${u.lastDate} (${u.days}일 경과)` : '심방 기록 없음'}</div>
+                      </div>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        ${u.member.phone ? `
+                          <a href="tel:${cleanPhoneNumber(u.member.phone)}" class="px-2.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold flex items-center gap-1"><i data-lucide="phone" class="w-3.5 h-3.5"></i>전화</a>
+                          <button onclick="openIndividualSmsModal('${u.member.id}')" class="px-2.5 py-2 rounded-xl bg-sky-50 text-sky-700 hover:bg-sky-100 text-xs font-bold flex items-center gap-1"><i data-lucide="message-square" class="w-3.5 h-3.5"></i>문자</button>
+                        ` : ''}
+                        <button onclick="openVisitationFormModal(null, '${u.member.id}')" class="px-3 py-2 rounded-xl bg-navy text-white text-xs font-semibold">심방 기록</button>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function openVisitationFormModal(visitId = null, preselectMemberId = '') {
+      const v = visitId ? appData.visitations.find(x => x.id === visitId) : null;
+      const selectedMemberId = v ? v.memberId : preselectMemberId;
+      const html = `
+        <form onsubmit="saveVisitation(event, '${visitId || ''}')" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">성도 선택 *</label>
+              <select name="memberId" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white">
+                <option value="">-- 성도 선택 --</option>
+                ${appData.members.slice().sort((a,b)=>a.name.localeCompare(b.name,'ko')).map(m => `<option value="${m.id}" ${selectedMemberId===m.id?'selected':''}>${escapeHtml(m.name)} (${escapeHtml(m.role)})</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">심방 일자 *</label>
+              <input type="date" name="date" required value="${v ? v.date : getTodayStr()}" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">심방 유형</label>
+              <select name="type" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white">
+                ${VISITATION_TYPES.map(t => `<option value="${t}" ${(v?.type||'정기심방')===t?'selected':''}>${t}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">담당자</label>
+              <input name="minister" value="${escapeHtml(v?.minister || '')}" placeholder="예: 담임목사" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">심방 내용 *</label>
+            <textarea name="content" required rows="3" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" placeholder="심방 내용을 입력하세요...">${escapeHtml(v?.content || '')}</textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">기도제목</label>
+            <textarea name="prayer" rows="2" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" placeholder="기도제목을 입력하세요...">${escapeHtml(v?.prayer || '')}</textarea>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">취소</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-navy text-white text-sm font-semibold">저장하기</button>
+          </div>
+        </form>
+      `;
+      openModal(v ? '심방 기록 수정' : '새 심방 기록', html);
+    }
+
+    function saveVisitation(e, visitId) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const obj = {
+        id: visitId || uid(),
+        memberId: fd.get('memberId'),
+        date: fd.get('date'),
+        type: fd.get('type'),
+        minister: fd.get('minister').trim(),
+        content: fd.get('content').trim(),
+        prayer: fd.get('prayer').trim()
+      };
+      if (visitId) {
+        const idx = appData.visitations.findIndex(x => x.id === visitId);
+        if (idx >= 0) appData.visitations[idx] = obj;
+      } else {
+        appData.visitations.push(obj);
+      }
+      saveLocalData();
+      closeModal();
+      showToast('심방 기록이 저장되었습니다.', 'success');
+      renderCurrentTab();
+    }
+
+    function deleteVisitation(visitId) {
+      showConfirm('심방 기록 삭제', '이 심방 기록을 삭제하시겠습니까?', () => {
+        appData.visitations = appData.visitations.filter(x => x.id !== visitId);
+        saveLocalData();
+        showToast('삭제되었습니다.', 'info');
+        renderCurrentTab();
+      });
+    }
+
+    /* =========================================================================
+       13-B. 개별 문자 모달 & 새 메뉴 (6-B) 문자·연락 (단체문자 / 예약 문자 알림함)
+    ========================================================================= */
+    function openIndividualSmsModal(memberId) {
+      const m = appData.members.find(x => x.id === memberId);
+      if (!m) return;
+      const defaultMsg = INDIVIDUAL_SMS_TEMPLATES[0].text
+        .replace(/\{이름\}/g, m.name)
+        .replace(/\{직분\}/g, m.role || '성도');
+
+      const html = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between bg-navy-50 rounded-2xl p-3.5">
+            <div>
+              <span class="font-bold text-navy text-base">${escapeHtml(m.name)}</span>
+              <span class="text-xs font-semibold text-gold-dark ml-1">${escapeHtml(m.role || '성도')}</span>
+              <div class="text-xs text-slate-600 mt-0.5">${escapeHtml(m.phone || '연락처 없음')}</div>
+            </div>
+            ${m.phone ? `<a href="tel:${cleanPhoneNumber(m.phone)}" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center gap-1"><i data-lucide="phone" class="w-3.5 h-3.5"></i> 전화 걸기</a>` : ''}
+          </div>
+
+          <div>
+            <div class="text-xs font-bold text-slate-600 mb-1.5">인사말 템플릿 (자동 치환)</div>
+            <div class="flex flex-wrap gap-1.5">
+              ${INDIVIDUAL_SMS_TEMPLATES.map((tpl, idx) => `
+                <button type="button" onclick="applyIndividualSmsTemplate('${m.id}', ${idx})" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-navy-50 hover:text-navy text-xs font-semibold transition">${tpl.label}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">문자 내용</label>
+            <textarea id="indiv-sms-body" rows="4" class="w-full rounded-2xl border border-slate-300 p-3 text-sm focus:border-navy outline-none">${escapeHtml(defaultMsg)}</textarea>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button type="button" onclick="sendIndividualSmsNow('${cleanPhoneNumber(m.phone)}')" class="py-3 rounded-xl bg-navy hover:bg-navy-dark text-white text-sm font-bold flex items-center justify-center gap-1.5 shadow">
+              <i data-lucide="message-square" class="w-4 h-4"></i> 문자 앱 열기
+            </button>
+            <button type="button" onclick="shareIndividualSms('${escapeHtml(m.name)}')" class="py-3 rounded-xl bg-[#FEE500] hover:bg-[#f5dc00] text-[#3C1E1E] text-sm font-bold flex items-center justify-center gap-1.5 shadow-xs">
+              <span>💛</span> 카톡 / 공유하기
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+            <button type="button" onclick="copyToClipboard(document.getElementById('indiv-sms-body').value, '문자 문구가 복사되었습니다.')" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">📋 문구 복사</button>
+            <button type="button" onclick="openSaveScheduledFromIndividual('${m.id}')" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold">⏰ 예약 문자함에 저장</button>
+          </div>
+        </div>
+      `;
+      openModal('개별 문자 발송', html, 'max-w-lg');
+    }
+
+    function applyIndividualSmsTemplate(memberId, tplIdx) {
+      const m = appData.members.find(x => x.id === memberId);
+      const tpl = INDIVIDUAL_SMS_TEMPLATES[tplIdx];
+      if (!m || !tpl) return;
+      const filled = tpl.text
+        .replace(/\{이름\}/g, m.name)
+        .replace(/\{직분\}/g, m.role || '성도');
+      const ta = document.getElementById('indiv-sms-body');
+      if (ta) ta.value = filled;
+    }
+
+    function sendIndividualSmsNow(phone) {
+      const body = document.getElementById('indiv-sms-body')?.value || '';
+      openSmsApp([phone], body, uiState.msgSeparator);
+    }
+
+    function shareIndividualSms(name) {
+      const body = document.getElementById('indiv-sms-body')?.value || '';
+      shareToKakao(`반여중앙교회 - ${name}님께`, body);
+    }
+
+    function openSaveScheduledFromIndividual(memberId) {
+      const m = appData.members.find(x => x.id === memberId);
+      const body = document.getElementById('indiv-sms-body')?.value || '';
+      if (!m) return;
+      openSaveScheduledModal(
+        [{ id: m.id, name: m.name, phone: cleanPhoneNumber(m.phone) }],
+        `${m.name} ${m.role || ''}님 개별 문자`,
+        body
+      );
+    }
+
+    // ---- 문자·연락 메인 탭 ----
+    function renderMessages() {
+      const dueCount = getDueScheduledMessages().length;
+      return `
+        <div class="space-y-4">
+          <div class="flex bg-white p-1.5 rounded-2xl border border-slate-200 shadow-xs">
+            <button onclick="uiState.messagesSubTab='group'; renderCurrentTab()" class="flex-1 py-2.5 rounded-xl text-sm font-bold transition ${uiState.messagesSubTab==='group' ? 'bg-navy text-white shadow' : 'text-slate-600'}">경조사·공지 단체문자</button>
+            <button onclick="uiState.messagesSubTab='scheduled'; renderCurrentTab()" class="flex-1 py-2.5 rounded-xl text-sm font-bold transition flex items-center justify-center gap-1.5 ${uiState.messagesSubTab==='scheduled' ? 'bg-navy text-white shadow' : 'text-slate-600'}">
+              <span>예약 문자 알림함</span>
+              ${dueCount > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold ${uiState.messagesSubTab==='scheduled' ? 'bg-amber-400 text-navy-dark' : 'bg-rose-500 text-white'}">${dueCount}</span>` : ''}
+            </button>
+          </div>
+          ${uiState.messagesSubTab === 'group' ? renderGroupSmsTab() : renderScheduledSmsTab()}
+        </div>
+      `;
+    }
+
+    function getFilteredGroupRecipients() {
+      const q = uiState.msgSearch.trim().toLowerCase();
+      return appData.members.filter(m => {
+        if (uiState.msgFilterStatus === '재적' && (m.status || '재적') !== '재적') return false;
+        if (uiState.msgFilterDistrict !== '전체' && (m.district || '') !== uiState.msgFilterDistrict) return false;
+        if (uiState.msgFilterRole !== '전체' && m.role !== uiState.msgFilterRole) return false;
+        if (q && !`${m.name} ${m.phone} ${m.district} ${m.role}`.toLowerCase().includes(q)) return false;
+        return true;
+      }).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+    }
+
+    function renderGroupSmsTab() {
+      const districts = ['전체', ...new Set(appData.members.map(m => m.district).filter(Boolean))];
+      const filtered = getFilteredGroupRecipients();
+      const validFiltered = filtered.filter(m => cleanPhoneNumber(m.phone));
+      const selectedSet = new Set(uiState.msgSelectedIds);
+
+      // 선택된 유효 수신자 목록
+      const selectedMembers = appData.members.filter(m => selectedSet.has(m.id) && cleanPhoneNumber(m.phone));
+
+      // 20명 단위 분할 그룹 생성
+      const CHUNK_SIZE = 20;
+      const chunks = [];
+      for (let i = 0; i < selectedMembers.length; i += CHUNK_SIZE) {
+        chunks.push(selectedMembers.slice(i, i + CHUNK_SIZE));
+      }
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <!-- 좌측: 수신자 선택 -->
+          <div class="lg:col-span-5 bg-white rounded-3xl p-4 border border-slate-200 shadow-xs space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-navy flex items-center gap-1.5"><i data-lucide="users" class="w-4 h-4 text-gold"></i> 1. 수신자 선택</h3>
+              <span class="text-xs font-bold text-navy bg-navy-50 px-2.5 py-1 rounded-full">선택 ${selectedMembers.length}명</span>
+            </div>
+
+            <input type="text" value="${escapeHtml(uiState.msgSearch)}" oninput="uiState.msgSearch=this.value; renderCurrentTab()" placeholder="성도 이름, 구역, 번호 검색..." class="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm" />
+
+            <div class="grid grid-cols-3 gap-1.5">
+              <select onchange="uiState.msgFilterStatus=this.value; renderCurrentTab()" class="rounded-xl border border-slate-200 px-2 py-2 text-xs bg-slate-50">
+                <option value="재적" ${uiState.msgFilterStatus==='재적'?'selected':''}>재적 성도</option>
+                <option value="전체" ${uiState.msgFilterStatus==='전체'?'selected':''}>전체 성도</option>
+              </select>
+              <select onchange="uiState.msgFilterDistrict=this.value; renderCurrentTab()" class="rounded-xl border border-slate-200 px-2 py-2 text-xs bg-slate-50">
+                ${districts.map(d => `<option value="${escapeHtml(d)}" ${uiState.msgFilterDistrict===d?'selected':''}>구역: ${escapeHtml(d)}</option>`).join('')}
+              </select>
+              <select onchange="uiState.msgFilterRole=this.value; renderCurrentTab()" class="rounded-xl border border-slate-200 px-2 py-2 text-xs bg-slate-50">
+                <option value="전체">직분: 전체</option>
+                ${ROLES.map(r => `<option value="${r}" ${uiState.msgFilterRole===r?'selected':''}>${r}</option>`).join('')}
+              </select>
+            </div>
+
+            <div class="flex items-center justify-between text-xs pt-1">
+              <span class="text-slate-500">표시 ${filtered.length}명 (연락처 보유 ${validFiltered.length}명)</span>
+              <div class="flex gap-1.5">
+                <button onclick="selectAllFilteredRecipients(true)" class="px-2.5 py-1 rounded-lg bg-navy-50 text-navy font-bold hover:bg-navy-100">전체 선택</button>
+                <button onclick="selectAllFilteredRecipients(false)" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200">선택 해제</button>
+              </div>
+            </div>
+
+            <div class="max-h-72 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-2xl p-1.5">
+              ${filtered.length === 0 ? `<p class="text-center py-8 text-xs text-slate-400">해당하는 성도가 없습니다.</p>` : filtered.map(m => {
+                const hasPhone = !!cleanPhoneNumber(m.phone);
+                const checked = selectedSet.has(m.id);
+                return `
+                  <label class="flex items-center justify-between gap-2 p-2 rounded-xl ${hasPhone ? 'hover:bg-slate-50 cursor-pointer' : 'opacity-50 cursor-not-allowed bg-slate-50/50'}">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <input type="checkbox" ${checked && hasPhone ? 'checked' : ''} ${hasPhone ? '' : 'disabled'} onchange="toggleMsgRecipient('${m.id}')" class="rounded text-navy w-4 h-4" />
+                      <div class="min-w-0">
+                        <span class="text-sm font-bold text-slate-800">${escapeHtml(m.name)}</span>
+                        <span class="text-[11px] text-slate-500 ml-1">${escapeHtml(m.role)}</span>
+                        <div class="text-[11px] text-slate-400 truncate">${escapeHtml(m.district || '구역 미지정')}</div>
+                      </div>
+                    </div>
+                    <span class="text-[11px] shrink-0 ${hasPhone ? 'text-slate-500 font-medium' : 'text-rose-500 font-semibold'}">${hasPhone ? escapeHtml(m.phone) : '연락처 없음'}</span>
+                  </label>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- 우측: 문구 작성 & 20명 분할 발송 -->
+          <div class="lg:col-span-7 space-y-4">
+            <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
+              <h3 class="text-sm font-bold text-navy flex items-center gap-1.5"><i data-lucide="file-edit" class="w-4 h-4 text-gold"></i> 2. 경조사·공지 문구 작성</h3>
+
+              <div class="flex flex-wrap gap-1.5">
+                ${GROUP_SMS_TEMPLATES.map((tpl, i) => `
+                  <button type="button" onclick="applyGroupSmsTemplate(${i})" class="px-2.5 py-1.5 rounded-xl bg-gold-50 hover:bg-gold-100 text-gold-dark text-xs font-bold border border-gold/20 transition">${tpl.label}</button>
+                `).join('')}
+              </div>
+
+              <input type="text" value="${escapeHtml(uiState.msgTitle)}" oninput="uiState.msgTitle=this.value" placeholder="공지 제목 (예약/카톡 공유 시 사용)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm" />
+
+              <textarea rows="5" oninput="uiState.msgBody=this.value" placeholder="단체문자 또는 카톡으로 보낼 내용을 입력하세요..." class="w-full rounded-2xl border border-slate-300 p-3.5 text-sm focus:border-navy outline-none">${escapeHtml(uiState.msgBody)}</textarea>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div class="flex items-center gap-1.5 text-xs text-slate-600">
+                  <span class="font-semibold">번호 구분자:</span>
+                  <button type="button" onclick="uiState.msgSeparator=','; renderCurrentTab()" class="px-2.5 py-1 rounded-lg font-bold ${uiState.msgSeparator===',' ? 'bg-navy text-white' : 'bg-slate-100 text-slate-600'}">쉼표 ( , ) 권장</button>
+                  <button type="button" onclick="uiState.msgSeparator=';'; renderCurrentTab()" class="px-2.5 py-1 rounded-lg font-bold ${uiState.msgSeparator===';' ? 'bg-navy text-white' : 'bg-slate-100 text-slate-600'}">세미콜론 ( ; )</button>
+                </div>
+                <span class="text-[11px] text-slate-400">글자 수: ${uiState.msgBody.length}자</span>
+              </div>
+
+              <!-- 카톡 공유 / 복사 / 예약 저장 -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-100">
+                <button type="button" onclick="shareToKakao(uiState.msgTitle || '반여중앙교회 공지', uiState.msgBody)" class="py-2.5 rounded-xl bg-[#FEE500] hover:bg-[#f5dc00] text-[#3C1E1E] text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs">
+                  <span>💛</span> 카톡으로 공유하기
+                </button>
+                <button type="button" onclick="copyToClipboard(uiState.msgBody, '공지 문구가 복사되었습니다.')" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+                  📋 공지 문구 복사
+                </button>
+                <button type="button" onclick="openSaveScheduledFromGroup()" class="py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold">
+                  ⏰ 예약 문자함에 저장
+                </button>
+              </div>
+            </div>
+
+            <!-- 20명 단위 자동 분할 발송 영역 -->
+            <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-navy flex items-center gap-1.5"><i data-lucide="send" class="w-4 h-4 text-emerald-600"></i> 3. 20명 단위 분할 단체문자 발송</h3>
+                <span class="text-xs text-slate-500">총 <strong>${chunks.length}</strong>개 그룹</span>
+              </div>
+
+              ${chunks.length === 0 ? `
+                <div class="rounded-2xl bg-slate-50 border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">
+                  좌측에서 수신자를 1명 이상 선택하면 통신사 제한에 맞춰 <strong>20명씩 자동 분할 발송 버튼</strong>이 생성됩니다.
+                </div>
+              ` : `
+                <div class="space-y-2.5">
+                  ${chunks.map((group, idx) => {
+                    const startNum = idx * CHUNK_SIZE + 1;
+                    const endNum = startNum + group.length - 1;
+                    const isSent = !!uiState.msgSentChunks[idx];
+                    const phonesList = group.map(m => cleanPhoneNumber(m.phone));
+                    const phonesJoined = phonesList.join(uiState.msgSeparator);
+                    const previewNames = group.slice(0, 4).map(m => m.name).join(', ') + (group.length > 4 ? ` 외 ${group.length - 4}명` : '');
+                    return `
+                      <div class="rounded-2xl p-3.5 border transition ${isSent ? 'bg-emerald-50/70 border-emerald-300' : 'bg-slate-50 border-slate-200'}">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                          <div>
+                            <span class="text-xs font-bold ${isSent ? 'text-emerald-700' : 'text-navy'}">${idx + 1}그룹 (${startNum}~${endNum}번 · ${group.length}명)</span>
+                            ${isSent ? `<span class="ml-1.5 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">발송 완료</span>` : ''}
+                            <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(previewNames)}</div>
+                          </div>
+                          <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" onclick="sendSmsChunk(${idx}, '${phonesJoined}')" class="px-3.5 py-2 rounded-xl bg-navy hover:bg-navy-dark text-white text-xs font-bold flex items-center gap-1 shadow-xs">
+                              <i data-lucide="message-square" class="w-3.5 h-3.5"></i> 문자 앱 열기 (${group.length}명)
+                            </button>
+                            <button type="button" onclick="toggleChunkSent(${idx})" class="px-2.5 py-2 rounded-xl text-xs font-bold ${isSent ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-300 text-slate-600 hover:bg-emerald-50'}">
+                              ${isSent ? '✓ 완료됨' : '완료 체크'}
+                            </button>
+                            <button type="button" onclick="copyToClipboard('${phonesJoined}', '${idx + 1}그룹 번호 ${group.length}개가 복사되었습니다.')" class="px-2.5 py-2 rounded-xl bg-white border border-slate-300 text-slate-600 hover:bg-slate-100 text-xs font-semibold">
+                              번호 복사
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleMsgRecipient(memberId) {
+      const idx = uiState.msgSelectedIds.indexOf(memberId);
+      if (idx >= 0) uiState.msgSelectedIds.splice(idx, 1);
+      else uiState.msgSelectedIds.push(memberId);
+      uiState.msgSentChunks = {};
+      renderCurrentTab();
+    }
+
+    function selectAllFilteredRecipients(selectAll) {
+      const validIds = getFilteredGroupRecipients()
+        .filter(m => cleanPhoneNumber(m.phone))
+        .map(m => m.id);
+      if (selectAll) {
+        uiState.msgSelectedIds = [...new Set([...uiState.msgSelectedIds, ...validIds])];
+      } else {
+        const removeSet = new Set(validIds);
+        uiState.msgSelectedIds = uiState.msgSelectedIds.filter(id => !removeSet.has(id));
+      }
+      uiState.msgSentChunks = {};
+      renderCurrentTab();
+    }
+
+    function applyGroupSmsTemplate(idx) {
+      const tpl = GROUP_SMS_TEMPLATES[idx];
+      if (!tpl) return;
+      uiState.msgTitle = tpl.title;
+      uiState.msgBody = tpl.text;
+      renderCurrentTab();
+    }
+
+    function sendSmsChunk(chunkIdx, phonesJoined) {
+      if (!uiState.msgBody.trim()) {
+        showToast('보낼 문자 내용을 먼저 입력해주세요.', 'warning');
+        return;
+      }
+      const phones = phonesJoined.split(uiState.msgSeparator).filter(Boolean);
+      openSmsApp(phones, uiState.msgBody, uiState.msgSeparator);
+    }
+
+    function toggleChunkSent(chunkIdx) {
+      uiState.msgSentChunks[chunkIdx] = !uiState.msgSentChunks[chunkIdx];
+      renderCurrentTab();
+    }
+
+    function openSaveScheduledFromGroup() {
+      const selectedSet = new Set(uiState.msgSelectedIds);
+      const recipients = appData.members
+        .filter(m => selectedSet.has(m.id) && cleanPhoneNumber(m.phone))
+        .map(m => ({ id: m.id, name: m.name, phone: cleanPhoneNumber(m.phone) }));
+      openSaveScheduledModal(recipients, uiState.msgTitle, uiState.msgBody);
+    }
+
+    function openSaveScheduledModal(recipients = [], defaultTitle = '', defaultBody = '') {
+      const now = new Date();
+      const defaultDateTime = `${getTodayStr()}T${String(now.getHours()).padStart(2, '0')}:00`;
+      window._tempScheduledRecipients = recipients;
+
+      const html = `
+        <form onsubmit="saveScheduledMessage(event)" class="space-y-4">
+          <div class="rounded-2xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900">
+            수신자: <strong>${recipients.length > 0 ? `${recipients[0].name}${recipients.length > 1 ? ` 외 ${recipients.length - 1}명` : ''} (총 ${recipients.length}명)` : '미지정 (카톡/공지 전용)'}</strong>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">발송 예정 날짜/시간 *</label>
+            <input type="datetime-local" name="scheduledAt" required value="${defaultDateTime}" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">제목 *</label>
+            <input name="title" required value="${escapeHtml(defaultTitle || '')}" placeholder="예: 주일 예배 안내 문자" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">문자 내용 *</label>
+            <textarea name="body" required rows="4" class="w-full rounded-xl border border-slate-300 p-3 text-sm">${escapeHtml(defaultBody || '')}</textarea>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">취소</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-navy text-white text-sm font-bold">예약 문자함 저장</button>
+          </div>
+        </form>
+      `;
+      openModal('예약 문자함에 저장', html, 'max-w-lg');
+    }
+
+    function saveScheduledMessage(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      appData.scheduledMessages.push({
+        id: uid(),
+        scheduledAt: fd.get('scheduledAt'),
+        title: fd.get('title').trim(),
+        recipients: window._tempScheduledRecipients || [],
+        body: fd.get('body').trim(),
+        status: 'pending',
+        createdAt: getTodayStr()
+      });
+      saveLocalData();
+      closeModal();
+      showToast('예약 문자함에 저장되었습니다.', 'success');
+      uiState.messagesSubTab = 'scheduled';
+      switchTab('messages');
+    }
+
+    // ---- 탭 2: 예약 문자 알림함 ----
+    function renderScheduledSmsTab() {
+      const today = getTodayStr();
+      const list = (appData.scheduledMessages || []).filter(item => {
+        if (uiState.schedStatusFilter === 'pending') return item.status !== 'sent';
+        if (uiState.schedStatusFilter === 'sent') return item.status === 'sent';
+        return true;
+      }).sort((a, b) => (a.scheduledAt || '').localeCompare(b.scheduledAt || ''));
+
+      return `
+        <div class="space-y-4">
+          <!-- 무료 예약 발송 활용 팁 -->
+          <div class="rounded-3xl bg-sky-50 border border-sky-200 p-4 text-xs text-sky-900 leading-relaxed flex items-start gap-2.5">
+            <i data-lucide="info" class="w-4 h-4 text-sky-600 shrink-0 mt-0.5"></i>
+            <div>
+              <strong>무료 예약 문자 활용 팁:</strong> 완전 자동 예약 발송이 필요할 때는 아래 <strong>[지금 문자 앱 열기]</strong>로 수신자와 내용을 넘긴 뒤, 휴대폰 기본 문자 앱(삼성 메시지 등)의 <strong>'+' → '메시지 예약'</strong> 기능을 함께 활용하시면 추가 비용 없이 자동 예약 발송됩니다.
+            </div>
+          </div>
+
+          <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-2">
+            <div class="flex gap-1.5">
+              ${[
+                { id: 'pending', label: '발송 대기' },
+                { id: 'sent', label: '발송 완료' },
+                { id: 'all', label: '전체' }
+              ].map(t => `
+                <button onclick="uiState.schedStatusFilter='${t.id}'; renderCurrentTab()" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${uiState.schedStatusFilter===t.id ? 'bg-navy text-white' : 'bg-slate-100 text-slate-600'}">${t.label}</button>
+              `).join('')}
+            </div>
+            <button onclick="openSaveScheduledModal([], '', '')" class="px-3.5 py-2 rounded-xl bg-gold hover:bg-gold-dark text-white text-xs font-bold">+ 새 예약 문자 등록</button>
+          </div>
+
+          ${list.length === 0 ? `
+            <div class="bg-white rounded-3xl p-10 text-center text-slate-400 text-sm border border-slate-200">
+              표시할 예약 문자가 없습니다.
+            </div>
+          ` : `
+            <div class="space-y-3">
+              ${list.map(item => {
+                const isSent = item.status === 'sent';
+                const itemDate = (item.scheduledAt || '').slice(0, 10);
+                const isDue = !isSent && itemDate && itemDate <= today;
+                const recips = item.recipients || [];
+                const recipLabel = recips.length > 0
+                  ? `${recips[0].name}${recips.length > 1 ? ` 외 ${recips.length - 1}명` : ''} (총 ${recips.length}명)`
+                  : '수신자 미지정';
+                return `
+                  <div class="rounded-3xl p-4 sm:p-5 border shadow-xs space-y-3 ${isDue ? 'bg-amber-50/70 border-amber-300' : 'bg-white border-slate-200'}">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                          ${isDue ? `<span class="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-bold">오늘/발송 도래</span>` : ''}
+                          ${isSent ? `<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">발송 완료</span>` : `<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-bold">발송 대기</span>`}
+                          <span class="font-bold text-navy text-base">${escapeHtml(item.title)}</span>
+                        </div>
+                        <div class="text-xs text-slate-500 mt-1">
+                          예정일시: <strong class="text-slate-700">${escapeHtml((item.scheduledAt || '').replace('T', ' '))}</strong> · 수신자: ${escapeHtml(recipLabel)}
+                        </div>
+                      </div>
+                      <button onclick="deleteScheduledMessage('${item.id}')" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50" title="삭제"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </div>
+
+                    <div class="rounded-2xl bg-white/80 border border-slate-200/80 p-3 text-sm text-slate-700 whitespace-pre-line">${escapeHtml(item.body)}</div>
+
+                    <div class="flex flex-wrap gap-2 pt-1">
+                      <button onclick="triggerScheduledSmsSend('${item.id}')" class="px-3.5 py-2 rounded-xl bg-navy hover:bg-navy-dark text-white text-xs font-bold flex items-center gap-1.5">
+                        <i data-lucide="message-square" class="w-3.5 h-3.5"></i> 지금 문자 앱 열기 ${recips.length > 20 ? '(20명 분할)' : ''}
+                      </button>
+                      <button onclick="shareScheduledToKakao('${item.id}')" class="px-3.5 py-2 rounded-xl bg-[#FEE500] hover:bg-[#f5dc00] text-[#3C1E1E] text-xs font-bold">
+                        💛 카톡 공유
+                      </button>
+                      <button onclick="toggleScheduledStatus('${item.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold ${isSent ? 'bg-slate-100 text-slate-600' : 'bg-emerald-600 hover:bg-emerald-700 text-white'}">
+                        ${isSent ? '대기 상태로 되돌리기' : '✅ 발송 완료 처리'}
+                      </button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function triggerScheduledSmsSend(id) {
+      const item = appData.scheduledMessages.find(x => x.id === id);
+      if (!item) return;
+      const recips = (item.recipients || []).filter(r => cleanPhoneNumber(r.phone));
+      if (recips.length === 0) {
+        copyToClipboard(item.body, '수신자가 없어 문구를 복사했습니다. 문자 앱에 붙여넣기 하세요.');
+        return;
+      }
+      if (recips.length <= 20) {
+        openSmsApp(recips.map(r => r.phone), item.body, uiState.msgSeparator);
+        return;
+      }
+      // 20명 초과 시 분할 발송 모달 표시
+      const chunks = [];
+      for (let i = 0; i < recips.length; i += 20) {
+        chunks.push(recips.slice(i, i + 20));
+      }
+      const html = `
+        <div class="space-y-3">
+          <p class="text-xs text-slate-600">총 <strong>${recips.length}명</strong>의 수신자를 통신사 제한에 맞춰 20명씩 분할했습니다. 순서대로 눌러 발송해주세요.</p>
+          <div class="space-y-2 max-h-80 overflow-y-auto">
+            ${chunks.map((group, idx) => {
+              const phonesJoined = group.map(r => cleanPhoneNumber(r.phone)).join(uiState.msgSeparator);
+              return `
+                <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                  <div class="text-xs">
+                    <div class="font-bold text-navy">${idx + 1}그룹 (${idx * 20 + 1}~${idx * 20 + group.length}번 · ${group.length}명)</div>
+                    <div class="text-slate-500 mt-0.5">${escapeHtml(group.slice(0, 3).map(r => r.name).join(', '))}${group.length > 3 ? ` 외 ${group.length - 3}명` : ''}</div>
+                  </div>
+                  <button onclick="openSmsApp('${phonesJoined}'.split('${uiState.msgSeparator}'), ${JSON.stringify(item.body)}, '${uiState.msgSeparator}')" class="px-3.5 py-2 rounded-xl bg-navy text-white text-xs font-bold shrink-0">문자 앱 열기</button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          <div class="flex justify-end pt-2">
+            <button onclick="toggleScheduledStatus('${item.id}'); closeModal()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">✅ 전체 발송 완료 처리</button>
+          </div>
+        </div>
+      `;
+      openModal(`예약 문자 분할 발송 (${item.title})`, html, 'max-w-lg');
+    }
+
+    function shareScheduledToKakao(id) {
+      const item = appData.scheduledMessages.find(x => x.id === id);
+      if (!item) return;
+      shareToKakao(item.title, item.body);
+    }
+
+    function toggleScheduledStatus(id) {
+      const item = appData.scheduledMessages.find(x => x.id === id);
+      if (!item) return;
+      item.status = item.status === 'sent' ? 'pending' : 'sent';
+      saveLocalData();
+      showToast(item.status === 'sent' ? '발송 완료 처리되었습니다.' : '발송 대기 상태로 변경되었습니다.', 'success');
+      renderCurrentTab();
+    }
+
+    function deleteScheduledMessage(id) {
+      showConfirm('예약 문자 삭제', '이 예약 문자를 삭제하시겠습니까?', () => {
+        appData.scheduledMessages = appData.scheduledMessages.filter(x => x.id !== id);
+        saveLocalData();
+        showToast('삭제되었습니다.', 'info');
+        renderCurrentTab();
+      });
+    }
+
+    /* =========================================================================
+       14. 메뉴 (7) 설정 & 구글 스프레드시트 실시간 연동
+    ========================================================================= */
+    function renderSettings() {
+      const gasUrl = localStorage.getItem(STORAGE_KEYS.GAS_URL) || '';
+      const hasBackup = !!localStorage.getItem(STORAGE_KEYS.BACKUP_PRE_SYNC);
+
+      return `
+        <div class="space-y-5 max-w-3xl">
+          <!-- 구글 스프레드시트 실시간 연동 -->
+          <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-bold text-navy flex items-center gap-2">
+                <i data-lucide="sheet" class="w-5 h-5 text-emerald-600"></i> 구글 스프레드시트 실시간 연동
+              </h3>
+              <button onclick="openGasCodeModal()" class="px-3 py-1.5 rounded-xl bg-navy-50 text-navy text-xs font-bold hover:bg-navy-100">연동 코드(GAS) 보기</button>
+            </div>
+            <p class="text-xs text-slate-500 leading-relaxed">
+              구글 스프레드시트에서 확장 프로그램 &gt; Apps Script에 연동 코드를 배포한 뒤 생성된 <strong>웹 앱 URL</strong>을 아래에 입력하고 저장하세요.
+            </p>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="gas-url-input" type="url" value="${escapeHtml(gasUrl)}" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
+              <button onclick="saveGasUrl()" class="px-5 py-2.5 rounded-xl bg-navy hover:bg-navy-dark text-white text-sm font-bold shrink-0">URL 저장</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              <button onclick="syncFromSheet()" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-xs">
+                <i data-lucide="cloud-download" class="w-4 h-4"></i> 시트에서 불러오기
+              </button>
+              <button onclick="syncToSheet()" class="py-3 rounded-xl bg-gold hover:bg-gold-dark text-white text-sm font-bold flex items-center justify-center gap-2 shadow-xs">
+                <i data-lucide="cloud-upload" class="w-4 h-4"></i> 시트로 저장하기
+              </button>
+            </div>
+            ${hasBackup ? `
+              <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+                <span class="text-xs text-slate-500">동기화 직전 자동 백업본이 보관되어 있습니다.</span>
+                <button onclick="restorePreSyncBackup()" class="px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 text-xs font-bold hover:bg-amber-100">직전 상태로 되돌리기</button>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- JSON 백업 및 복원 -->
+          <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs space-y-3">
+            <h3 class="text-base font-bold text-navy flex items-center gap-2"><i data-lucide="hard-drive" class="w-5 h-5 text-sky-600"></i> 데이터 백업 및 복원 (JSON)</h3>
+            <div class="flex flex-wrap gap-2.5">
+              <button onclick="exportJsonBackup()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold flex items-center gap-1.5">
+                <i data-lucide="download" class="w-4 h-4"></i> 백업 파일 다운로드
+              </button>
+              <label class="cursor-pointer px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold flex items-center gap-1.5">
+                <i data-lucide="upload" class="w-4 h-4"></i> 백업 파일 복원
+                <input type="file" accept=".json" onchange="importJsonBackup(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <!-- 보안 (비밀번호 변경) -->
+          <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs space-y-3">
+            <h3 class="text-base font-bold text-navy flex items-center gap-2"><i data-lucide="shield-check" class="w-5 h-5 text-navy"></i> 보안 및 비밀번호</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input id="change-pw-1" type="password" placeholder="새 비밀번호 (4자리 이상)" class="rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
+              <input id="change-pw-2" type="password" placeholder="새 비밀번호 확인" class="rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
+            </div>
+            <div class="flex gap-2">
+              <button onclick="changeAppPassword()" class="px-4 py-2.5 rounded-xl bg-navy text-white text-sm font-semibold">비밀번호 변경</button>
+              <button onclick="lockApp()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">지금 잠그기</button>
+            </div>
+          </div>
+
+          <!-- 샘플 데이터 및 초기화 -->
+          <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs space-y-3">
+            <h3 class="text-base font-bold text-navy flex items-center gap-2"><i data-lucide="database" class="w-5 h-5 text-slate-500"></i> 테스트 샘플 & 초기화</h3>
+            <div class="flex flex-wrap gap-2.5">
+              <button onclick="loadSampleData()" class="px-4 py-2.5 rounded-xl bg-navy-50 hover:bg-navy-100 text-navy text-sm font-semibold">테스트용 샘플 데이터 넣기</button>
+              <button onclick="resetAllData()" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-sm font-semibold">전체 데이터 초기화</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveGasUrl() {
+      const url = document.getElementById('gas-url-input').value.trim();
+      localStorage.setItem(STORAGE_KEYS.GAS_URL, url);
+      showToast('구글 앱스 스크립트 URL이 저장되었습니다.', 'success');
+    }
+
+    function createPreSyncBackup() {
+      localStorage.setItem(STORAGE_KEYS.BACKUP_PRE_SYNC, JSON.stringify(appData));
+    }
+
+    function restorePreSyncBackup() {
+      const raw = localStorage.getItem(STORAGE_KEYS.BACKUP_PRE_SYNC);
+      if (!raw) return;
+      showConfirm('직전 상태로 되돌리기', '동기화 직전 백업된 데이터로 복원하시겠습니까?', () => {
+        appData = JSON.parse(raw);
+        saveLocalData();
+        showToast('직전 상태로 복원되었습니다.', 'success');
+        renderCurrentTab();
+      });
+    }
+
+    async function syncFromSheet() {
+      const url = localStorage.getItem(STORAGE_KEYS.GAS_URL);
+      if (!url) {
+        showToast('설정에서 구글 앱스 스크립트 URL을 먼저 저장해주세요.', 'warning');
+        return;
+      }
+      try {
+        showToast('구글 시트에서 데이터를 불러오는 중...', 'info');
+        const res = await fetch(`${url}?action=load`);
+        const json = await res.json();
+        if (json.status === 'success' && json.data) {
+          createPreSyncBackup();
+          appData = {
+            members: json.data.members || [],
+            visitations: json.data.visitations || [],
+            offerings: json.data.offerings || [],
+            attendance: json.data.attendance || {},
+            events: json.data.events || [],
+            scheduledMessages: json.data.scheduledMessages || []
+          };
+          saveLocalData();
+          showToast('구글 시트에서 성공적으로 불러왔습니다!', 'success');
+          renderCurrentTab();
+        } else {
+          showToast(json.message || '시트 불러오기에 실패했습니다.', 'error');
+        }
+      } catch (e) {
+        showToast('시트 연동 오류: URL 및 배포 권한(모든 사용자)을 확인해주세요.', 'error');
+      }
+    }
+
+    async function syncToSheet() {
+      const url = localStorage.getItem(STORAGE_KEYS.GAS_URL);
+      if (!url) {
+        showToast('설정에서 구글 앱스 스크립트 URL을 먼저 저장해주세요.', 'warning');
+        return;
+      }
+      try {
+        showToast('구글 시트로 데이터를 저장하는 중...', 'info');
+        createPreSyncBackup();
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'save', data: appData })
+        });
+        const json = await res.json();
+        if (json.status === 'success') {
+          showToast('구글 시트에 안전하게 저장되었습니다!', 'success');
+          renderCurrentTab();
+        } else {
+          showToast(json.message || '시트 저장에 실패했습니다.', 'error');
+        }
+      } catch (e) {
+        showToast('시트 저장 오류: URL 및 배포 권한을 확인해주세요.', 'error');
+      }
+    }
+
+    function exportJsonBackup() {
+      const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `반여중앙교회_백업_${getTodayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('백업 파일이 다운로드되었습니다.', 'success');
+    }
+
+    function importJsonBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          showConfirm('백업 복원', '현재 데이터를 선택한 백업 파일로 덮어쓰시겠습니까?', () => {
+            createPreSyncBackup();
+            appData = {
+              members: parsed.members || [],
+              visitations: parsed.visitations || [],
+              offerings: parsed.offerings || [],
+              attendance: parsed.attendance || {},
+              events: parsed.events || [],
+              scheduledMessages: parsed.scheduledMessages || []
+            };
+            saveLocalData();
+            showToast('백업 파일이 복원되었습니다.', 'success');
+            renderCurrentTab();
+          });
+        } catch (err) {
+          showToast('올바른 JSON 백업 파일이 아닙니다.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function changeAppPassword() {
+      const p1 = document.getElementById('change-pw-1').value.trim();
+      const p2 = document.getElementById('change-pw-2').value.trim();
+      if (p1.length < 4) { showToast('비밀번호는 4자리 이상이어야 합니다.', 'warning'); return; }
+      if (p1 !== p2) { showToast('비밀번호 확인이 일치하지 않습니다.', 'error'); return; }
+      localStorage.setItem(STORAGE_KEYS.PASSWORD, simpleHash(p1));
+      document.getElementById('change-pw-1').value = '';
+      document.getElementById('change-pw-2').value = '';
+      showToast('비밀번호가 변경되었습니다.', 'success');
+    }
+
+    function loadSampleData() {
+      showConfirm('샘플 데이터 넣기', '테스트용 샘플 데이터를 추가하시겠습니까?', () => {
+        const sun = getRecentSunday();
+        const m1 = uid(), m2 = uid(), m3 = uid();
+        appData.members = [
+          { id: m1, name: '김은혜', role: '권사', gender: '여', status: '재적', birthDate: '1968-' + String(new Date().getMonth()+1).padStart(2,'0') + '-15', calendarType: '양력', phone: '010-1234-5678', district: '1교구 1구역', family: '배우자 이믿음 장로', regDate: '2015-03-01', baptism: '세례', address: '부산 해운대구 반여동', prayer: '자녀의 학업과 건강을 위해', memo: '찬양대 봉사' },
+          { id: m2, name: '이믿음', role: '장로', gender: '남', status: '재적', birthDate: '1965-08-20', calendarType: '양력', phone: '010-2345-6789', district: '1교구 1구역', family: '배우자 김은혜 권사', regDate: '2015-03-01', baptism: '세례', address: '부산 해운대구 반여동', prayer: '교회 부흥과 평안을 위해', memo: '' },
+          { id: m3, name: '박소망', role: '청년', gender: '남', status: '재적', birthDate: '1999-11-03', calendarType: '양력', phone: '010-3456-7890', district: '청년부', family: '', regDate: '2024-05-12', baptism: '입교', address: '부산 동래구 명장동', prayer: '취업 준비', memo: '방송실 섬김' }
+        ];
+        appData.attendance[sun] = { [m1]: '출석', [m2]: '출석', [m3]: '온라인' };
+        appData.visitations = [
+          { id: uid(), memberId: m1, date: getTodayStr(), type: '정기심방', minister: '담임목사', content: '가정 예배 및 감사 나눔', prayer: '가족 건강과 평안' }
+        ];
+        appData.offerings = [
+          { id: uid(), date: sun, memberId: m1, memberName: '김은혜', type: '십일조', amount: 300000, memo: '' },
+          { id: uid(), date: sun, memberId: m2, memberName: '이믿음', type: '감사헌금', amount: 100000, memo: '범사 감사' },
+          { id: uid(), date: sun, memberId: m3, memberName: '박소망', type: '선교헌금', amount: 50000, memo: '' }
+        ];
+        appData.events = [
+          { id: uid(), date: getTodayStr(), title: '수요기도회', type: '예배', memo: '본당 저녁 7시 30분' },
+          { id: uid(), date: sun, title: '주일 연합예배', type: '예배', memo: '오전 11시' }
+        ];
+        appData.scheduledMessages = [
+          {
+            id: uid(),
+            scheduledAt: `${getTodayStr()}T10:00`,
+            title: '주일 예배 및 구역 모임 안내',
+            recipients: [
+              { id: m1, name: '김은혜', phone: '01012345678' },
+              { id: m2, name: '이믿음', phone: '01023456789' }
+            ],
+            body: '[반여중앙교회] 이번 주일 오전 11시 연합예배에 온 성도님들을 축복하며 초대합니다.',
+            status: 'pending',
+            createdAt: getTodayStr()
+          }
+        ];
+        saveLocalData();
+        showToast('샘플 데이터가 적용되었습니다.', 'success');
+        switchTab('dashboard');
+      });
+    }
+
+    function resetAllData() {
+      showConfirm('전체 데이터 초기화', '저장된 모든 성도, 출결, 심방, 헌금, 일정, 예약문자 데이터가 삭제됩니다.\n정말 초기화하시겠습니까?', () => {
+        appData = { members: [], visitations: [], offerings: [], attendance: {}, events: [], scheduledMessages: [] };
+        saveLocalData();
+        showToast('모든 데이터가 초기화되었습니다.', 'info');
+        switchTab('dashboard');
+      });
+    }
+
+    function openGasCodeModal() {
+      const gasCode = `// 반여중앙교회 성도 관리앱 - Google Apps Script (Code.gs)
+// 1. 구글 스프레드시트('반여중앙교회 성도 관리') > [확장 프로그램] > [Apps Script]에 붙여넣기
+// 2. [배포] > [새 배포] > 유형: 웹 앱, 액세스 권한: 모든 사용자
+// 3. 생성된 웹 앱 URL을 앱의 [설정 & 시트 연동]에 입력 후 저장
+
+const DATA_SHEET_NAME = 'ChurchAppData';
+const SCHEDULED_SHEET_NAME = '예약문자';
+
+function getOrCreateSheet(name, headers) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(name);
+  if (!sheet) {
+    sheet = ss.insertSheet(name);
+    if (headers && headers.length) {
+      sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+      sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold');
+    }
+  }
+  return sheet;
+}
+
+function syncScheduledToReadableSheet(list) {
+  const headers = ['예약ID', '발송예정일시', '제목', '수신자수', '수신자요약', '문자내용', '상태', '등록일'];
+  const sheet = getOrCreateSheet(SCHEDULED_SHEET_NAME, headers);
+  sheet.clearContents();
+  sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+  if (list && list.length > 0) {
+    const rows = list.map(item => {
+      const recips = item.recipients || [];
+      const summary = recips.length ? recips.map(r => r.name + '(' + r.phone + ')').join(', ') : '';
+      return [
+        item.id || '',
+        item.scheduledAt || '',
+        item.title || '',
+        recips.length,
+        summary,
+        item.body || '',
+        item.status === 'sent' ? '발송완료' : '발송대기',
+        item.createdAt || ''
+      ];
+    });
+    sheet.getRange(2, 1, rows.length, headers.length).setValues(rows);
+  }
+}
+
+function doGet(e) {
+  const action = e.parameter.action;
+  if (action === 'load') {
+    const sheet = getOrCreateSheet(DATA_SHEET_NAME, ['Key', 'JSON_Data']);
+    const rows = sheet.getDataRange().getValues();
+    const data = { members: [], visitations: [], offerings: [], attendance: {}, events: [], scheduledMessages: [] };
+    for (let i = 1; i < rows.length; i++) {
+      if (rows[i][0] && rows[i][1]) {
+        try { data[rows[i][0]] = JSON.parse(rows[i][1]); } catch (err) {}
+      }
+    }
+    return ContentService.createTextOutput(JSON.stringify({ status: 'success', data }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+  if (action === 'importDoc') {
+    try {
+      const doc = DocumentApp.openById(e.parameter.docId);
+      const text = doc.getBody().getText();
+      return ContentService.createTextOutput(JSON.stringify({ status: 'success', text }))
+        .setMimeType(ContentService.MimeType.JSON);
+    } catch (err) {
+      return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: '문서 열기 실패: ' + err.message }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+  }
+  return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: 'Invalid action' }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  try {
+    const body = JSON.parse(e.postData.contents);
+    if (body.action === 'save' && body.data) {
+      const sheet = getOrCreateSheet(DATA_SHEET_NAME, ['Key', 'JSON_Data']);
+      sheet.clear();
+      sheet.getRange('A1:B1').setValues([['Key', 'JSON_Data']]);
+      const keys = ['members', 'visitations', 'offerings', 'attendance', 'events', 'scheduledMessages'];
+      const rows = keys.map(k => [k, JSON.stringify(body.data[k] || (k === 'attendance' ? {} : []))]);
+      sheet.getRange(2, 1, rows.length, 2).setValues(rows);
+
+      // 사람이 바로 확인할 수 있도록 '예약문자' 시트에도 자동 정리
+      syncScheduledToReadableSheet(body.data.scheduledMessages || []);
+
+      return ContentService.createTextOutput(JSON.stringify({ status: 'success' }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+    return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: 'Invalid payload' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: err.message }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}`;
+
+      const html = `
+        <div class="space-y-3">
+          <p class="text-xs text-slate-600 leading-relaxed">
+            아래 코드를 복사하여 구글 스프레드시트의 <strong>확장 프로그램 &gt; Apps Script</strong>에 붙여넣고 <strong>웹 앱(모든 사용자)</strong>으로 배포하세요.
+          </p>
+          <pre class="bg-slate-900 text-slate-100 p-4 rounded-2xl text-[11px] overflow-x-auto max-h-80 leading-relaxed">${escapeHtml(gasCode)}</pre>
+          <div class="flex justify-end gap-2">
+            <button onclick="copyToClipboard(${JSON.stringify(gasCode)}, 'Apps Script 코드가 복사되었습니다.')" class="px-4 py-2.5 rounded-xl bg-navy text-white text-xs font-bold">코드 복사하기</button>
+            <button onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">닫기</button>
+          </div>
+        </div>
+      `;
+      openModal('Google Apps Script 연동 코드', html);
+    }
+
+    /* =========================================================================
+       15. 앱 초기화
+    ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      generateAppIconsAndManifest();
+      initFontScale();
+      loadLocalData();
+      initLockScreen();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
