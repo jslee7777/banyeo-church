@@ -751,6 +751,12 @@
     /* =========================================================================
        4. 데이터 저장/불러오기 & 글자 크기 조절
     ========================================================================= */
+    function normalizeOption(val, allowedList, fallback) {
+      const s = String(val || '').trim();
+      if (allowedList.includes(s)) return s;
+      return fallback;
+    }
+
     function normalizeMemberStatus(status) {
       const s = String(status || '').trim();
       if (s === '' || s === '출석' || s === '재적' || s === '활동' || s === '정상') return '출석';
@@ -759,12 +765,81 @@
       return '기타';
     }
 
-    function normalizeAllMemberStatuses() {
-      if (!Array.isArray(appData.members)) return;
-      appData.members = appData.members.map(m => ({
-        ...m,
-        status: normalizeMemberStatus(m.status)
-      }));
+    function normalizeMemberGender(gender) {
+      const s = String(gender || '').trim();
+      if (s === '남' || s === '남자' || s === '남성' || s === 'M') return '남';
+      if (s === '여' || s === '여자' || s === '여성' || s === 'F') return '여';
+      return '';
+    }
+
+    function normalizeMemberRole(role) {
+      const s = String(role || '').trim();
+      if (!s) return '성도';
+      return ROLES.includes(s) ? s : '기타';
+    }
+
+    function normalizeBaptism(baptism) {
+      const s = String(baptism || '').trim();
+      if (!s) return '';
+      return BAPTISM_TYPES.includes(s) ? s : '미세례';
+    }
+
+    function normalizeAttendanceStatus(st) {
+      const s = String(st || '').trim();
+      if (ATTENDANCE_STATUSES.includes(s)) return s;
+      if (s === '출장' || s === '휴가' || s === '여행') return '출장/휴가';
+      if (s === '온라인예배' || s === '영상') return '온라인';
+      if (s === '결석' || s === '미출석') return '결석';
+      return '출석';
+    }
+
+    function normalizeAllAppData() {
+      // 1. 성도교적부 옵션 통일
+      if (Array.isArray(appData.members)) {
+        appData.members = appData.members.map(m => ({
+          ...m,
+          gender: normalizeMemberGender(m.gender),
+          role: normalizeMemberRole(m.role),
+          baptism: normalizeBaptism(m.baptism),
+          status: normalizeMemberStatus(m.status)
+        }));
+      }
+      // 2. 주일출결 옵션 통일
+      if (appData.attendance && typeof appData.attendance === 'object') {
+        Object.keys(appData.attendance).forEach(dt => {
+          const rec = appData.attendance[dt];
+          if (rec && typeof rec === 'object') {
+            Object.keys(rec).forEach(mid => {
+              rec[mid] = normalizeAttendanceStatus(rec[mid]);
+            });
+          }
+        });
+      }
+      // 3. 심방기록 옵션 통일
+      if (Array.isArray(appData.visitations)) {
+        appData.visitations = appData.visitations.map(v => ({
+          ...v,
+          type: normalizeOption(v.type, VISITATION_TYPES, '정기심방')
+        }));
+      }
+      // 4. 헌금기록 옵션 통일
+      if (Array.isArray(appData.offerings)) {
+        appData.offerings = appData.offerings.map(o => ({
+          ...o,
+          type: normalizeOption(o.type, OFFERING_TYPES, '기타헌금'),
+          paymentMethod: normalizeOption(o.paymentMethod, OFFERING_PAYMENT_METHODS, '계좌이체'),
+          taxTarget: normalizeOption(o.taxTarget, OFFERING_TAX_TYPES, '대상')
+        }));
+      }
+      // 5. 교회달력 옵션 통일
+      const eventTypeNames = EVENT_TYPES.map(t => t.name);
+      if (Array.isArray(appData.events)) {
+        appData.events = appData.events.map(ev => ({
+          ...ev,
+          type: normalizeOption(ev.type, eventTypeNames, '행사'),
+          source: normalizeOption(ev.source, EVENT_SOURCES, '앱직접등록')
+        }));
+      }
     }
 
     function loadLocalData() {
@@ -780,7 +855,7 @@
             events: Array.isArray(parsed.events) ? parsed.events : [],
             scheduledMessages: Array.isArray(parsed.scheduledMessages) ? parsed.scheduledMessages : []
           };
-          normalizeAllMemberStatuses();
+          normalizeAllAppData();
         }
       } catch (e) {
         console.error('로컬 데이터 로드 오류:', e);
@@ -2894,7 +2969,7 @@
             events: json.data.events || [],
             scheduledMessages: json.data.scheduledMessages || []
           };
-          normalizeAllMemberStatuses();
+          normalizeAllAppData();
           saveLocalData();
           showToast('구글 시트에서 성공적으로 불러왔습니다!', 'success');
           renderNavigation();
@@ -2915,7 +2990,7 @@
       }
       try {
         showToast('구글 시트로 데이터를 저장하는 중...', 'info');
-        normalizeAllMemberStatuses();
+        normalizeAllAppData();
         saveLocalData();
         createPreSyncBackup();
         const res = await fetch(url, {
@@ -2928,11 +3003,42 @@
           showToast('구글 시트에 안전하게 저장되었습니다!', 'success');
           renderCurrentTab();
         } else {
-          showToast(json.message || '시트 저장에 실패했습니다.', 'error');
+          const msg = String(json.message || '시트 저장에 실패했습니다.');
+          if (msg.includes('데이터 확인 규칙') || msg.includes('validation')) {
+            openValidationHelpModal(msg);
+          } else {
+            showToast(msg, 'error');
+          }
         }
       } catch (e) {
         showToast('시트 저장 오류: URL 및 배포 권한을 확인해주세요.', 'error');
       }
+    }
+
+    function openValidationHelpModal(errorMsg) {
+      const html = `
+        <div class="space-y-4">
+          <div class="rounded-2xl bg-rose-50 border border-rose-200 p-3.5 text-xs text-rose-700 leading-relaxed">
+            <strong>구글 시트 데이터 확인 규칙 충돌 감지:</strong><br/>
+            ${escapeHtml(errorMsg)}
+          </div>
+          <div class="rounded-2xl bg-navy-50 border border-navy/10 p-4 text-xs text-navy space-y-2 leading-relaxed">
+            <p class="font-bold text-sm">영구 해결 방법 (최초 1회만 진행)</p>
+            <p>현재 구글 Apps Script에 <strong>이전 버전의 연동 코드</strong>가 배포되어 있어 시트의 기존 드롭다운 규칙과 충돌이 발생했습니다.</p>
+            <ol class="list-decimal pl-4 space-y-1">
+              <li>아래 <strong>[최신 연동 코드(v2.6) 열기]</strong>를 눌러 코드를 복사합니다.</li>
+              <li>구글 스프레드시트 → <strong>확장 프로그램 → Apps Script</strong>에서 기존 코드를 모두 지우고 붙여넣은 뒤 저장(💾)합니다.</li>
+              <li>우측 상단 <strong>배포 → 배포 관리 → 연필(수정) → 버전: 새 버전 → 배포</strong>를 누릅니다.</li>
+            </ol>
+            <p class="text-slate-600 pt-1">최신 코드(v2.6)는 저장 직전 시트의 차단 규칙을 자동으로 해제하므로 이후 어떤 셀(E3, L2 등)에서도 오류가 발생하지 않습니다.</p>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold">닫기</button>
+            <button type="button" onclick="openGasCodeModal()" class="px-4 py-2 rounded-xl bg-navy text-white text-xs font-bold">최신 연동 코드(v2.6) 열기</button>
+          </div>
+        </div>
+      `;
+      openModal('구글 시트 연동 코드 업데이트 안내', html);
     }
 
     function restorePreSyncBackup() {
@@ -2943,7 +3049,7 @@
           const parsed = JSON.parse(raw);
           if (parsed.data) {
             appData = parsed.data;
-            normalizeAllMemberStatuses();
+            normalizeAllAppData();
             saveLocalData();
             renderCurrentTab();
             showToast('동기화 직전 데이터로 복원되었습니다.', 'success');
@@ -2995,7 +3101,7 @@
               events: parsed.events || [],
               scheduledMessages: parsed.scheduledMessages || []
             };
-            normalizeAllMemberStatuses();
+            normalizeAllAppData();
             saveLocalData();
             showToast('백업 파일이 복원되었습니다.', 'success');
             renderCurrentTab();
@@ -3050,10 +3156,12 @@
     function getGasCodeString() {
       return [
         '// ============================================================',
-        '// 반여중앙교회 성도 관리앱 <-> 구글 스프레드시트 양방향 연동 스크립트',
-        '// (대시보드, 출결통계, 연말정산_헌금조회, 연동가이드 시트는 건드리지 않습니다)',
+        '// 반여중앙교회 성도 관리앱 <-> 구글 스프레드시트 양방향 연동 스크립트 (v2.6)',
+        '// - 모든 입력 시트의 데이터 확인 규칙 충돌을 자동 해제 후 저장합니다.',
+        '// - 자동 집계 시트(대시보드, 출결통계, 연말정산_헌금조회, 연동가이드)는 건드리지 않습니다.',
         '// ============================================================',
         '',
+        'var GAS_VERSION = "v2.6";',
         'var SHEET_CONFIG = {',
         '  MEMBERS: { name: "성도교적부", cols: 13, headers: ["성도ID","이름","성별","생년월일","직분","소속교구","소속구역","연락처","주소","세례여부","등록일자","상태","비고"] },',
         '  ATTENDANCE: { name: "주일출결", cols: 12, headers: ["출결ID","일자","연도","월","분기","성도ID","이름","직분","소속교구","소속구역","출결상태","비고"] },',
@@ -3064,7 +3172,20 @@
         '  BACKUP: { name: "ChurchAppData", cols: 2, headers: ["key","json"] }',
         '};',
         '',
+        'var ALLOWED = {',
+        '  ROLES: ["목사","전도사","장로","권사","안수집사","서리집사","집사","청년","학생","성도","기타"],',
+        '  BAPTISM: ["세례","입교","유아세례","학습","미세례"],',
+        '  ATTENDANCE: ["출석","결석","온라인","출장/휴가"],',
+        '  VISITATION: ["정기심방","환우심방","위로심방","새가족심방","경조사심방","특별심방","기타"],',
+        '  OFFERING: ["십일조","주일헌금","감사헌금","절기헌금","선교헌금","건축헌금","기타헌금"],',
+        '  PAYMENT: ["계좌이체","현금","온라인","기타"],',
+        '  TAX: ["대상","미대상"],',
+        '  EVENT_TYPE: ["예배","교육","행사","모임","기도회","선교","기타"],',
+        '  EVENT_SOURCE: ["앱직접등록","수기등록","구글캘린더","구글독스"]',
+        '};',
+        '',
         'function jsonOut_(obj) {',
+        '  obj.version = GAS_VERSION;',
         '  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);',
         '}',
         '',
@@ -3085,12 +3206,24 @@
         '  return [s, ""];',
         '}',
         '',
+        'function pickAllowed_(val, list, fallback) {',
+        '  var s = String(val || "").trim();',
+        '  return list.indexOf(s) !== -1 ? s : fallback;',
+        '}',
+        '',
         'function normalizeStatus_(val) {',
         '  var s = String(val || "").trim();',
         '  if (s === "" || s === "출석" || s === "재적" || s === "활동" || s === "정상") return "출석";',
         '  if (s === "휴면" || s === "장기결석" || s === "미출석") return "휴면";',
         '  if (s === "이명" || s === "전출" || s === "타교회") return "이명";',
         '  return "기타";',
+        '}',
+        '',
+        'function normalizeGender_(val) {',
+        '  var s = String(val || "").trim();',
+        '  if (s === "남" || s === "남자" || s === "남성") return "남";',
+        '  if (s === "여" || s === "여자" || s === "여성") return "여";',
+        '  return "";',
         '}',
         '',
         'function getOrCreateSheet_(cfg) {',
@@ -3105,11 +3238,23 @@
         '',
         'function writeSheetRows_(cfg, rows) {',
         '  var sh = getOrCreateSheet_(cfg);',
+        '  var maxRows = sh.getMaxRows();',
+        '  var maxCols = Math.max(sh.getMaxColumns(), cfg.cols);',
+        '  // 모든 셀의 데이터 확인(드롭다운) 차단 규칙을 먼저 완전히 해제 후 반영',
+        '  if (maxRows > 1) {',
+        '    sh.getRange(2, 1, maxRows - 1, maxCols).clearDataValidations();',
+        '    SpreadsheetApp.flush();',
+        '  }',
         '  var lastRow = sh.getLastRow();',
         '  if (lastRow > 1) {',
         '    sh.getRange(2, 1, lastRow - 1, cfg.cols).clearContent();',
         '  }',
         '  if (rows.length > 0) {',
+        '    if (rows.length + 1 > maxRows) {',
+        '      sh.insertRowsAfter(maxRows, (rows.length + 1) - maxRows);',
+        '      sh.getRange(2, 1, sh.getMaxRows() - 1, maxCols).clearDataValidations();',
+        '      SpreadsheetApp.flush();',
+        '    }',
         '    sh.getRange(2, 1, rows.length, cfg.cols).setValues(rows);',
         '  }',
         '}',
@@ -3158,13 +3303,13 @@
         '      members.push({',
         '        id: String(r[0] || "").trim() || ("BY-" + Math.random().toString(36).slice(2, 7)),',
         '        name: String(r[1] || "").trim(),',
-        '        gender: String(r[2] || "").trim(),',
+        '        gender: normalizeGender_(r[2]),',
         '        birthDate: fmtDate_(r[3]),',
-        '        role: String(r[4] || "성도").trim(),',
+        '        role: pickAllowed_(r[4], ALLOWED.ROLES, "성도"),',
         '        district: dist,',
         '        phone: String(r[7] || "").trim(),',
         '        address: String(r[8] || "").trim(),',
-        '        baptism: String(r[9] || "").trim(),',
+        '        baptism: r[9] ? pickAllowed_(r[9], ALLOWED.BAPTISM, "") : "",',
         '        regDate: fmtDate_(r[10]),',
         '        status: normalizeStatus_(r[11]),',
         '        family: "",',
@@ -3184,7 +3329,7 @@
         '      var st = String(r[10] || "").trim();',
         '      if (!dt || !mid || !st) return;',
         '      if (!attendance[dt]) attendance[dt] = {};',
-        '      attendance[dt][mid] = st;',
+        '      attendance[dt][mid] = pickAllowed_(st, ALLOWED.ATTENDANCE, "출석");',
         '    });',
         '  }',
         '',
@@ -3199,7 +3344,7 @@
         '        date: fmtDate_(r[1]),',
         '        memberId: String(r[2] || "").trim(),',
         '        memberName: String(r[3] || "").trim(),',
-        '        type: String(r[4] || "정기심방").trim(),',
+        '        type: pickAllowed_(r[4], ALLOWED.VISITATION, "정기심방"),',
         '        minister: String(r[5] || "").trim(),',
         '        scripture: String(r[7] || "").trim(),',
         '        content: String(r[8] || "").trim(),',
@@ -3220,10 +3365,10 @@
         '        date: fmtDate_(r[1]),',
         '        memberId: String(r[4] || "").trim(),',
         '        memberName: String(r[5] || "").trim(),',
-        '        type: String(r[7] || "십일조").trim(),',
+        '        type: pickAllowed_(r[7], ALLOWED.OFFERING, "기타헌금"),',
         '        amount: amt,',
-        '        paymentMethod: String(r[9] || "계좌이체").trim(),',
-        '        taxTarget: String(r[10] || "대상").trim(),',
+        '        paymentMethod: pickAllowed_(r[9], ALLOWED.PAYMENT, "계좌이체"),',
+        '        taxTarget: pickAllowed_(r[10], ALLOWED.TAX, "대상"),',
         '        memo: String(r[11] || "").trim()',
         '      });',
         '    });',
@@ -3239,8 +3384,8 @@
         '        id: String(r[0] || ("CAL-" + Math.random().toString(36).slice(2, 7))),',
         '        date: fmtDate_(r[1]),',
         '        title: String(r[3] || "").trim(),',
-        '        type: String(r[4] || "행사").trim(),',
-        '        source: String(r[8] || "앱직접등록").trim(),',
+        '        type: pickAllowed_(r[4], ALLOWED.EVENT_TYPE, "행사"),',
+        '        source: pickAllowed_(r[8], ALLOWED.EVENT_SOURCE, "앱직접등록"),',
         '        memo: String(r[9] || r[5] || "").trim()',
         '      });',
         '    });',
@@ -3265,12 +3410,12 @@
         '  var memberMap = {};',
         '  members.forEach(function(m) { memberMap[m.id] = m; });',
         '',
-        '  // 1. 성도교적부 (13열 A~M, 상태값 자동 보정)',
+        '  // 1. 성도교적부 (13열 A~M, 모든 옵션 시트 규격 통일)',
         '  var memRows = members.map(function(m) {',
         '    var dq = splitDistrict_(m.district);',
         '    return [',
-        '      m.id || "", m.name || "", m.gender || "", m.birthDate || "", m.role || "성도",',
-        '      dq[0], dq[1], m.phone || "", m.address || "", m.baptism || "",',
+        '      m.id || "", m.name || "", normalizeGender_(m.gender), m.birthDate || "", pickAllowed_(m.role, ALLOWED.ROLES, "성도"),',
+        '      dq[0], dq[1], m.phone || "", m.address || "", m.baptism ? pickAllowed_(m.baptism, ALLOWED.BAPTISM, "") : "",',
         '      m.regDate || "", normalizeStatus_(m.status), m.memo || ""',
         '    ];',
         '  });',
@@ -3288,7 +3433,8 @@
         '      var m = memberMap[mid] || {};',
         '      var dq = splitDistrict_(m.district);',
         '      attRows.push([',
-        '        "ATT-" + dt + "-" + mid, dt, y, mo, q, mid, m.name || "", m.role || "", dq[0], dq[1], rec[mid], ""',
+        '        "ATT-" + dt + "-" + mid, dt, y, mo, q, mid, m.name || "", pickAllowed_(m.role, ALLOWED.ROLES, "성도"),',
+        '        dq[0], dq[1], pickAllowed_(rec[mid], ALLOWED.ATTENDANCE, "출석"), ""',
         '      ]);',
         '    });',
         '  });',
@@ -3299,12 +3445,12 @@
         '    var m = memberMap[v.memberId] || {};',
         '    return [',
         '      v.id || "", v.date || "", v.memberId || "", v.memberName || m.name || "",',
-        '      v.type || "정기심방", v.minister || "", "", v.scripture || "", v.content || "", v.prayer || "", ""',
+        '      pickAllowed_(v.type, ALLOWED.VISITATION, "정기심방"), v.minister || "", "", v.scripture || "", v.content || "", v.prayer || "", ""',
         '    ];',
         '  });',
         '  writeSheetRows_(SHEET_CONFIG.VISITATIONS, visRows);',
         '',
-        '  // 4. 헌금기록 (12열 A~L, 금액 숫자형 / 납부방법·연말정산 시트 규격 일치)',
+        '  // 4. 헌금기록 (12열 A~L, 금액 숫자형)',
         '  var offRows = (appData.offerings || []).map(function(o) {',
         '    var m = memberMap[o.memberId] || {};',
         '    var dStr = o.date || "";',
@@ -3312,16 +3458,18 @@
         '    var mo = dStr ? Number(dStr.slice(5, 7)) : "";',
         '    return [',
         '      o.id || "", dStr, y, mo, o.memberId || "", o.memberName || m.name || "",',
-        '      m.role || "", o.type || "십일조", Number(o.amount || 0), o.paymentMethod || "계좌이체", o.taxTarget || "대상", o.memo || ""',
+        '      pickAllowed_(m.role, ALLOWED.ROLES, "성도"), pickAllowed_(o.type, ALLOWED.OFFERING, "기타헌금"),',
+        '      Number(o.amount || 0), pickAllowed_(o.paymentMethod, ALLOWED.PAYMENT, "계좌이체"),',
+        '      pickAllowed_(o.taxTarget, ALLOWED.TAX, "대상"), o.memo || ""',
         '    ];',
         '  });',
         '  writeSheetRows_(SHEET_CONFIG.OFFERINGS, offRows);',
         '',
-        '  // 5. 교회달력 (10열 A~J, 출처 시트 규격 일치)',
+        '  // 5. 교회달력 (10열 A~J)',
         '  var calRows = (appData.events || []).map(function(ev) {',
         '    return [',
-        '      ev.id || "", ev.date || "", ev.date || "", ev.title || "", ev.type || "행사",',
-        '      "", "", "", ev.source || "앱직접등록", ev.memo || ""',
+        '      ev.id || "", ev.date || "", ev.date || "", ev.title || "", pickAllowed_(ev.type, ALLOWED.EVENT_TYPE, "행사"),',
+        '      "", "", "", pickAllowed_(ev.source, ALLOWED.EVENT_SOURCE, "앱직접등록"), ev.memo || ""',
         '    ];',
         '  });',
         '  writeSheetRows_(SHEET_CONFIG.CALENDAR, calRows);',
