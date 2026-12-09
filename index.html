@@ -2669,119 +2669,439 @@
       });
     }
 
-    function openGasCodeModal() {
-      const gasCode = `// 반여중앙교회 성도 관리앱 - Google Apps Script (Code.gs)
-// 1. 구글 스프레드시트('반여중앙교회 성도 관리') > [확장 프로그램] > [Apps Script]에 붙여넣기
-// 2. [배포] > [새 배포] > 유형: 웹 앱, 액세스 권한: 모든 사용자
-// 3. 생성된 웹 앱 URL을 앱의 [설정 & 시트 연동]에 입력 후 저장
-
-const DATA_SHEET_NAME = 'ChurchAppData';
-const SCHEDULED_SHEET_NAME = '예약문자';
-
-function getOrCreateSheet(name, headers) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sheet = ss.getSheetByName(name);
-  if (!sheet) {
-    sheet = ss.insertSheet(name);
-    if (headers && headers.length) {
-      sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
-      sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold');
-    }
-  }
-  return sheet;
-}
-
-function syncScheduledToReadableSheet(list) {
-  const headers = ['예약ID', '발송예정일시', '제목', '수신자수', '수신자요약', '문자내용', '상태', '등록일'];
-  const sheet = getOrCreateSheet(SCHEDULED_SHEET_NAME, headers);
-  sheet.clearContents();
-  sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
-  if (list && list.length > 0) {
-    const rows = list.map(item => {
-      const recips = item.recipients || [];
-      const summary = recips.length ? recips.map(r => r.name + '(' + r.phone + ')').join(', ') : '';
-      return [
-        item.id || '',
-        item.scheduledAt || '',
-        item.title || '',
-        recips.length,
-        summary,
-        item.body || '',
-        item.status === 'sent' ? '발송완료' : '발송대기',
-        item.createdAt || ''
+    // 구글 드라이브 '반여중앙교회 성도 관리' 스프레드시트 6개 시트와 100% 일치하는 GAS 코드 생성
+    function getGasCodeString() {
+      const lines = [
+        '// 반여중앙교회 성도 관리앱 - Google Apps Script (Code.gs)',
+        '// 1. 구글 스프레드시트("반여중앙교회 성도 관리") > [확장 프로그램] > [Apps Script]에 붙여넣기',
+        '// 2. [배포] > [새 배포] > 유형: 웹 앱, 실행: 나, 액세스 권한: 모든 사용자',
+        '// 3. 생성된 웹 앱 URL을 앱의 [설정 & 시트 연동]에 입력 후 저장',
+        '// * 자동 집계 시트(대시보드, 출결통계, 연말정산_헌금조회, 연동가이드)는 절대 수정하지 않습니다.',
+        '',
+        'var SHEET_CONFIG = {',
+        '  MEMBERS: { name: "성도교적부", headers: ["성도ID", "이름", "성별", "생년월일", "직분", "소속교구", "소속구역", "연락처", "주소", "세례여부", "등록일자", "상태", "비고"] },',
+        '  ATTENDANCE: { name: "주일출결", headers: ["출결ID", "일자", "연도", "월", "분기", "성도ID", "이름", "직분", "소속교구", "소속구역", "출결상태", "비고"] },',
+        '  VISITATIONS: { name: "심방기록", headers: ["심방ID", "심방일자", "성도ID", "성도명", "심방유형", "담당교역자", "동행자", "말씀본문", "기도제목 및 상담내용", "향후조치", "비고"] },',
+        '  OFFERINGS: { name: "헌금기록", headers: ["헌금ID", "일자", "연도", "월", "성도ID", "성도명", "직분", "헌금종류", "금액", "납부방법", "연말정산발급여부", "비고"] },',
+        '  CALENDAR: { name: "교회달력", headers: ["일정ID", "시작일시", "종료일시", "일정제목", "구분", "장소", "주관부서", "담당자", "출처", "비고"] },',
+        '  SCHEDULED: { name: "예약문자", headers: ["예약ID", "예약일시", "수신자", "전화번호목록", "유형", "문자내용", "발송상태", "비고"] },',
+        '  BACKUP: { name: "ChurchAppData", headers: ["Key", "JSON_Data"] }',
+        '};',
+        '',
+        'function getOrCreateSheet_(cfg) {',
+        '  var ss = SpreadsheetApp.getActiveSpreadsheet();',
+        '  var sheet = ss.getSheetByName(cfg.name);',
+        '  if (!sheet) {',
+        '    sheet = ss.insertSheet(cfg.name);',
+        '    sheet.getRange(1, 1, 1, cfg.headers.length).setValues([cfg.headers]);',
+        '    sheet.getRange(1, 1, 1, cfg.headers.length).setFontWeight("bold");',
+        '  }',
+        '  return sheet;',
+        '}',
+        '',
+        'function fmtDate_(val) {',
+        '  if (!val) return "";',
+        '  if (Object.prototype.toString.call(val) === "[object Date]" && !isNaN(val.getTime())) {',
+        '    return Utilities.formatDate(val, Session.getScriptTimeZone(), "yyyy-MM-dd");',
+        '  }',
+        '  return String(val).trim();',
+        '}',
+        '',
+        'function fmtDateTime_(val) {',
+        '  if (!val) return "";',
+        '  if (Object.prototype.toString.call(val) === "[object Date]" && !isNaN(val.getTime())) {',
+        '    return Utilities.formatDate(val, Session.getScriptTimeZone(), "yyyy-MM-dd\'T\'HH:mm");',
+        '  }',
+        '  return String(val).trim();',
+        '}',
+        '',
+        'function splitDistrict_(str) {',
+        '  var s = String(str || "").trim();',
+        '  if (!s) return ["", ""];',
+        '  var parts = s.split(/\\s+/);',
+        '  if (parts.length >= 2) return [parts[0], parts.slice(1).join(" ")];',
+        '  return [s, ""];',
+        '}',
+        '',
+        'function writeSheetRows_(cfg, rows) {',
+        '  var sheet = getOrCreateSheet_(cfg);',
+        '  var lastRow = sheet.getLastRow();',
+        '  if (lastRow > 1) {',
+        '    sheet.getRange(2, 1, lastRow - 1, cfg.headers.length).clearContent();',
+        '  }',
+        '  if (sheet.getLastRow() === 0) {',
+        '    sheet.getRange(1, 1, 1, cfg.headers.length).setValues([cfg.headers]).setFontWeight("bold");',
+        '  }',
+        '  if (rows && rows.length > 0) {',
+        '    sheet.getRange(2, 1, rows.length, cfg.headers.length).setValues(rows);',
+        '  }',
+        '}',
+        '',
+        'function readAllFromSheets_() {',
+        '  var ss = SpreadsheetApp.getActiveSpreadsheet();',
+        '  var data = { members: [], attendance: {}, visitations: [], offerings: [], events: [], scheduledMessages: [] };',
+        '',
+        '  // 1. 성도교적부 (A~M, 13열)',
+        '  var sMem = ss.getSheetByName(SHEET_CONFIG.MEMBERS.name);',
+        '  if (sMem && sMem.getLastRow() > 1) {',
+        '    var rows = sMem.getRange(2, 1, sMem.getLastRow() - 1, 13).getValues();',
+        '    for (var i = 0; i < rows.length; i++) {',
+        '      var r = rows[i];',
+        '      if (!r[0] && !r[1]) continue;',
+        '      var dist = [String(r[5] || "").trim(), String(r[6] || "").trim()].filter(Boolean).join(" ");',
+        '      data.members.push({',
+        '        id: String(r[0] || ("M" + (i + 1))).trim(),',
+        '        name: String(r[1] || "").trim(),',
+        '        gender: String(r[2] || "").trim(),',
+        '        birthDate: fmtDate_(r[3]),',
+        '        calendarType: "양력",',
+        '        role: String(r[4] || "성도").trim(),',
+        '        district: dist,',
+        '        phone: String(r[7] || "").trim(),',
+        '        address: String(r[8] || "").trim(),',
+        '        baptism: String(r[9] || "").trim(),',
+        '        regDate: fmtDate_(r[10]),',
+        '        status: String(r[11] || "재적").trim(),',
+        '        family: "",',
+        '        prayer: "",',
+        '        memo: String(r[12] || "").trim()',
+        '      });',
+        '    }',
+        '  }',
+        '',
+        '  // 2. 주일출결 (A~L, 12열)',
+        '  var sAtt = ss.getSheetByName(SHEET_CONFIG.ATTENDANCE.name);',
+        '  if (sAtt && sAtt.getLastRow() > 1) {',
+        '    var aRows = sAtt.getRange(2, 1, sAtt.getLastRow() - 1, 12).getValues();',
+        '    for (var j = 0; j < aRows.length; j++) {',
+        '      var ar = aRows[j];',
+        '      var dStr = fmtDate_(ar[1]);',
+        '      var mId = String(ar[5] || "").trim();',
+        '      var st = String(ar[10] || "").trim();',
+        '      if (!dStr || !mId || !st) continue;',
+        '      if (!data.attendance[dStr]) data.attendance[dStr] = {};',
+        '      data.attendance[dStr][mId] = st;',
+        '    }',
+        '  }',
+        '',
+        '  // 3. 심방기록 (A~K, 11열)',
+        '  var sVis = ss.getSheetByName(SHEET_CONFIG.VISITATIONS.name);',
+        '  if (sVis && sVis.getLastRow() > 1) {',
+        '    var vRows = sVis.getRange(2, 1, sVis.getLastRow() - 1, 11).getValues();',
+        '    for (var k = 0; k < vRows.length; k++) {',
+        '      var vr = vRows[k];',
+        '      if (!vr[0] && !vr[1] && !vr[2]) continue;',
+        '      data.visitations.push({',
+        '        id: String(vr[0] || ("V" + (k + 1))).trim(),',
+        '        date: fmtDate_(vr[1]),',
+        '        memberId: String(vr[2] || "").trim(),',
+        '        type: String(vr[4] || "정기심방").trim(),',
+        '        minister: String(vr[5] || "").trim(),',
+        '        content: String(vr[8] || "").trim(),',
+        '        prayer: String(vr[9] || "").trim()',
+        '      });',
+        '    }',
+        '  }',
+        '',
+        '  // 4. 헌금기록 (A~L, 12열)',
+        '  var sOff = ss.getSheetByName(SHEET_CONFIG.OFFERINGS.name);',
+        '  if (sOff && sOff.getLastRow() > 1) {',
+        '    var oRows = sOff.getRange(2, 1, sOff.getLastRow() - 1, 12).getValues();',
+        '    for (var n = 0; n < oRows.length; n++) {',
+        '      var orow = oRows[n];',
+        '      if (!orow[0] && !orow[1] && !orow[5]) continue;',
+        '      data.offerings.push({',
+        '        id: String(orow[0] || ("O" + (n + 1))).trim(),',
+        '        date: fmtDate_(orow[1]),',
+        '        memberId: String(orow[4] || "").trim(),',
+        '        memberName: String(orow[5] || "").trim(),',
+        '        type: String(orow[7] || "십일조").trim(),',
+        '        amount: Number(orow[8] || 0),',
+        '        memo: String(orow[11] || "").trim()',
+        '      });',
+        '    }',
+        '  }',
+        '',
+        '  // 5. 교회달력 (A~J, 10열)',
+        '  var sCal = ss.getSheetByName(SHEET_CONFIG.CALENDAR.name);',
+        '  if (sCal && sCal.getLastRow() > 1) {',
+        '    var cRows = sCal.getRange(2, 1, sCal.getLastRow() - 1, 10).getValues();',
+        '    for (var c = 0; c < cRows.length; c++) {',
+        '      var cr = cRows[c];',
+        '      if (!cr[1] && !cr[3]) continue;',
+        '      data.events.push({',
+        '        id: String(cr[0] || ("E" + (c + 1))).trim(),',
+        '        date: fmtDate_(cr[1]).slice(0, 10),',
+        '        title: String(cr[3] || "").trim(),',
+        '        type: String(cr[4] || "행사").trim(),',
+        '        memo: String(cr[9] || cr[5] || "").trim()',
+        '      });',
+        '    }',
+        '  }',
+        '',
+        '  // 6. 예약문자 (A~H, 8열)',
+        '  var sSch = ss.getSheetByName(SHEET_CONFIG.SCHEDULED.name);',
+        '  if (sSch && sSch.getLastRow() > 1) {',
+        '    var scRows = sSch.getRange(2, 1, sSch.getLastRow() - 1, 8).getValues();',
+        '    for (var s = 0; s < scRows.length; s++) {',
+        '      var sr = scRows[s];',
+        '      if (!sr[0] && !sr[5]) continue;',
+        '      var namesArr = String(sr[2] || "").split(",").map(function(x){ return x.trim(); }).filter(Boolean);',
+        '      var phonesArr = String(sr[3] || "").split(",").map(function(x){ return x.trim(); }).filter(Boolean);',
+        '      var recips = [];',
+        '      for (var p = 0; p < phonesArr.length; p++) {',
+        '        recips.push({ id: "", name: namesArr[p] || ("수신자" + (p + 1)), phone: phonesArr[p] });',
+        '      }',
+        '      data.scheduledMessages.push({',
+        '        id: String(sr[0] || ("S" + (s + 1))).trim(),',
+        '        scheduledAt: fmtDateTime_(sr[1]),',
+        '        title: String(sr[4] || "예약문자").trim(),',
+        '        recipients: recips,',
+        '        body: String(sr[5] || "").trim(),',
+        '        status: (String(sr[6] || "").trim() === "발송완료") ? "sent" : "pending",',
+        '        createdAt: String(sr[7] || "").trim()',
+        '      });',
+        '    }',
+        '  }',
+        '',
+        '  return data;',
+        '}',
+        '',
+        'function saveAllToSheets_(appData) {',
+        '  var members = appData.members || [];',
+        '  var memberMap = {};',
+        '  for (var i = 0; i < members.length; i++) {',
+        '    memberMap[members[i].id] = members[i];',
+        '  }',
+        '',
+        '  // 1. 성도교적부 (13열 A~M)',
+        '  var memRows = members.map(function(m) {',
+        '    var dq = splitDistrict_(m.district);',
+        '    return [',
+        '      m.id || "", m.name || "", m.gender || "", m.birthDate || "", m.role || "성도",',
+        '      dq[0], dq[1], m.phone || "", m.address || "", m.baptism || "",',
+        '      m.regDate || "", m.status || "재적", m.memo || ""',
+        '    ];',
+        '  });',
+        '  writeSheetRows_(SHEET_CONFIG.MEMBERS, memRows);',
+        '',
+        '  // 2. 주일출결 (12열 A~L)',
+        '  var attObj = appData.attendance || {};',
+        '  var attRows = [];',
+        '  var attDates = Object.keys(attObj).sort();',
+        '  for (var d = 0; d < attDates.length; d++) {',
+        '    var dateStr = attDates[d];',
+        '    var y = dateStr ? Number(dateStr.slice(0, 4)) : "";',
+        '    var mo = dateStr ? Number(dateStr.slice(5, 7)) : "";',
+        '    var q = mo ? Math.ceil(mo / 3) : "";',
+        '    var rec = attObj[dateStr] || {};',
+        '    var mIds = Object.keys(rec);',
+        '    for (var j = 0; j < mIds.length; j++) {',
+        '      var mid = mIds[j];',
+        '      var m = memberMap[mid] || {};',
+        '      var dq = splitDistrict_(m.district);',
+        '      attRows.push([',
+        '        dateStr + "_" + mid, dateStr, y, mo, q, mid, m.name || "", m.role || "",',
+        '        dq[0], dq[1], rec[mid] || "", ""',
+        '      ]);',
+        '    }',
+        '  }',
+        '  writeSheetRows_(SHEET_CONFIG.ATTENDANCE, attRows);',
+        '',
+        '  // 3. 심방기록 (11열 A~K)',
+        '  var visRows = (appData.visitations || []).map(function(v) {',
+        '    var m = memberMap[v.memberId] || {};',
+        '    return [',
+        '      v.id || "", v.date || "", v.memberId || "", m.name || "", v.type || "정기심방",',
+        '      v.minister || "", "", "", v.content || "", v.prayer || "", ""',
+        '    ];',
+        '  });',
+        '  writeSheetRows_(SHEET_CONFIG.VISITATIONS, visRows);',
+        '',
+        '  // 4. 헌금기록 (12열 A~L, 금액 숫자형)',
+        '  var offRows = (appData.offerings || []).map(function(o) {',
+        '    var m = memberMap[o.memberId] || {};',
+        '    var dStr = o.date || "";',
+        '    var y = dStr ? Number(dStr.slice(0, 4)) : "";',
+        '    var mo = dStr ? Number(dStr.slice(5, 7)) : "";',
+        '    return [',
+        '      o.id || "", dStr, y, mo, o.memberId || "", o.memberName || m.name || "",',
+        '      m.role || "", o.type || "십일조", Number(o.amount || 0), "현금/계좌", "Y", o.memo || ""',
+        '    ];',
+        '  });',
+        '  writeSheetRows_(SHEET_CONFIG.OFFERINGS, offRows);',
+        '',
+        '  // 5. 교회달력 (10열 A~J)',
+        '  var calRows = (appData.events || []).map(function(ev) {',
+        '    return [',
+        '      ev.id || "", ev.date || "", ev.date || "", ev.title || "", ev.type || "행사",',
+        '      "", "", "", "앱입력", ev.memo || ""',
+        '    ];',
+        '  });',
+        '  writeSheetRows_(SHEET_CONFIG.CALENDAR, calRows);',
+        '',
+        '  // 6. 예약문자 (8열 A~H, 없으면 자동 생성)',
+        '  var schRows = (appData.scheduledMessages || []).map(function(item) {',
+        '    var recips = item.recipients || [];',
+        '    var names = recips.map(function(r){ return r.name || ""; }).join(", ");',
+        '    var phones = recips.map(function(r){ return r.phone || ""; }).join(", ");',
+        '    return [',
+        '      item.id || "", item.scheduledAt || "", names, phones, item.title || "예약문자",',
+        '      item.body || "", item.status === "sent" ? "발송완료" : "발송대기", item.createdAt || ""',
+        '    ];',
+        '  });',
+        '  writeSheetRows_(SHEET_CONFIG.SCHEDULED, schRows);',
+        '',
+        '  // 7. ChurchAppData JSON 백업 시트 저장',
+        '  var keys = ["members", "visitations", "offerings", "attendance", "events", "scheduledMessages"];',
+        '  var backupRows = keys.map(function(k) {',
+        '    return [k, JSON.stringify(appData[k] || (k === "attendance" ? {} : []))];',
+        '  });',
+        '  writeSheetRows_(SHEET_CONFIG.BACKUP, backupRows);',
+        '}',
+        '',
+        'function doGet(e) {',
+        '  var action = (e && e.parameter && e.parameter.action) ? e.parameter.action : "";',
+        '  if (action === "load") {',
+        '    try {',
+        '      var data = readAllFromSheets_();',
+        '      return ContentService.createTextOutput(JSON.stringify({ status: "success", data: data }))',
+        '        .setMimeType(ContentService.MimeType.JSON);',
+        '    } catch (err) {',
+        '      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.message }))',
+        '        .setMimeType(ContentService.MimeType.JSON);',
+        '    }',
+        '  }',
+        '  if (action === "fetchDoc" || action === "importDoc") {',
+        '    try {',
+        '      var rawId = e.parameter.docId || "";',
+        '      if (!rawId && e.parameter.url) {',
+        '        var m = String(e.parameter.url).match(/\\/d\\/([a-zA-Z0-9-_]+)/);',
+        '        if (m) rawId = m[1];',
+        '      }',
+        '      var doc = DocumentApp.openById(rawId);',
+        '      var text = doc.getBody().getText();',
+        '      return ContentService.createTextOutput(JSON.stringify({ status: "success", text: text }))',
+        '        .setMimeType(ContentService.MimeType.JSON);',
+        '    } catch (err) {',
+        '      return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "문서 열기 실패: " + err.message }))',
+        '        .setMimeType(ContentService.MimeType.JSON);',
+        '    }',
+        '  }',
+        '  return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Invalid action" }))',
+        '    .setMimeType(ContentService.MimeType.JSON);',
+        '}',
+        '',
+        'function doPost(e) {',
+        '  try {',
+        '    var body = JSON.parse(e.postData.contents);',
+        '    if (body.action === "save" && body.data) {',
+        '      saveAllToSheets_(body.data);',
+        '      return ContentService.createTextOutput(JSON.stringify({ status: "success" }))',
+        '        .setMimeType(ContentService.MimeType.JSON);',
+        '    }',
+        '    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Invalid payload" }))',
+        '      .setMimeType(ContentService.MimeType.JSON);',
+        '  } catch (err) {',
+        '    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.message }))',
+        '      .setMimeType(ContentService.MimeType.JSON);',
+        '  }',
+        '}'
       ];
-    });
-    sheet.getRange(2, 1, rows.length, headers.length).setValues(rows);
-  }
-}
+      return lines.join('\n');
+    }
 
-function doGet(e) {
-  const action = e.parameter.action;
-  if (action === 'load') {
-    const sheet = getOrCreateSheet(DATA_SHEET_NAME, ['Key', 'JSON_Data']);
-    const rows = sheet.getDataRange().getValues();
-    const data = { members: [], visitations: [], offerings: [], attendance: {}, events: [], scheduledMessages: [] };
-    for (let i = 1; i < rows.length; i++) {
-      if (rows[i][0] && rows[i][1]) {
-        try { data[rows[i][0]] = JSON.parse(rows[i][1]); } catch (err) {}
+    function selectAllGasCode() {
+      const ta = document.getElementById('gasCodeTextarea');
+      if (!ta) return;
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);
+      showToast('연동 코드가 전체 선택되었습니다.', 'info');
+    }
+
+    async function copyGasCode(btnEl) {
+      const ta = document.getElementById('gasCodeTextarea');
+      if (!ta) return;
+      const code = ta.value;
+      let copied = false;
+
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(code);
+          copied = true;
+        } catch (err) {
+          copied = false;
+        }
+      }
+
+      if (!copied) {
+        try {
+          ta.focus();
+          ta.select();
+          ta.setSelectionRange(0, code.length);
+          copied = document.execCommand('copy');
+        } catch (err) {
+          copied = false;
+        }
+      }
+
+      if (copied) {
+        showToast('Apps Script 연동 코드가 복사되었습니다!', 'success');
+        document.querySelectorAll('.gas-copy-btn').forEach(btn => {
+          const orig = btn.getAttribute('data-orig-label') || '📋 코드 전체 복사';
+          btn.textContent = '✅ 복사 완료!';
+          setTimeout(() => { btn.textContent = orig; }, 2000);
+        });
+      } else {
+        showToast('자동 복사에 실패했습니다. [전체 선택] 후 직접 복사해주세요.', 'warning');
       }
     }
-    return ContentService.createTextOutput(JSON.stringify({ status: 'success', data }))
-      .setMimeType(ContentService.MimeType.JSON);
-  }
-  if (action === 'importDoc') {
-    try {
-      const doc = DocumentApp.openById(e.parameter.docId);
-      const text = doc.getBody().getText();
-      return ContentService.createTextOutput(JSON.stringify({ status: 'success', text }))
-        .setMimeType(ContentService.MimeType.JSON);
-    } catch (err) {
-      return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: '문서 열기 실패: ' + err.message }))
-        .setMimeType(ContentService.MimeType.JSON);
-    }
-  }
-  return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: 'Invalid action' }))
-    .setMimeType(ContentService.MimeType.JSON);
-}
 
-function doPost(e) {
-  try {
-    const body = JSON.parse(e.postData.contents);
-    if (body.action === 'save' && body.data) {
-      const sheet = getOrCreateSheet(DATA_SHEET_NAME, ['Key', 'JSON_Data']);
-      sheet.clear();
-      sheet.getRange('A1:B1').setValues([['Key', 'JSON_Data']]);
-      const keys = ['members', 'visitations', 'offerings', 'attendance', 'events', 'scheduledMessages'];
-      const rows = keys.map(k => [k, JSON.stringify(body.data[k] || (k === 'attendance' ? {} : []))]);
-      sheet.getRange(2, 1, rows.length, 2).setValues(rows);
-
-      // 사람이 바로 확인할 수 있도록 '예약문자' 시트에도 자동 정리
-      syncScheduledToReadableSheet(body.data.scheduledMessages || []);
-
-      return ContentService.createTextOutput(JSON.stringify({ status: 'success' }))
-        .setMimeType(ContentService.MimeType.JSON);
-    }
-    return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: 'Invalid payload' }))
-      .setMimeType(ContentService.MimeType.JSON);
-  } catch (err) {
-    return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: err.message }))
-      .setMimeType(ContentService.MimeType.JSON);
-  }
-}`;
-
+    function openGasCodeModal() {
       const html = `
-        <div class="space-y-3">
-          <p class="text-xs text-slate-600 leading-relaxed">
-            아래 코드를 복사하여 구글 스프레드시트의 <strong>확장 프로그램 &gt; Apps Script</strong>에 붙여넣고 <strong>웹 앱(모든 사용자)</strong>으로 배포하세요.
-          </p>
-          <pre class="bg-slate-900 text-slate-100 p-4 rounded-2xl text-[11px] overflow-x-auto max-h-80 leading-relaxed">${escapeHtml(gasCode)}</pre>
-          <div class="flex justify-end gap-2">
-            <button onclick="copyToClipboard(${JSON.stringify(gasCode)}, 'Apps Script 코드가 복사되었습니다.')" class="px-4 py-2.5 rounded-xl bg-navy text-white text-xs font-bold">코드 복사하기</button>
-            <button onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">닫기</button>
+        <div class="flex flex-col gap-3" style="max-height: 74vh;">
+          <!-- 상단 안내 및 빠른 복사 버튼 -->
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-navy-50 rounded-2xl p-3 shrink-0">
+            <p class="text-xs text-slate-700 leading-relaxed flex-1 min-w-[200px]">
+              아래 코드를 복사해 구글 스프레드시트 <strong>[확장 프로그램 &gt; Apps Script]</strong>에 붙여넣고 <strong>웹 앱(모든 사용자)</strong>으로 배포하세요.
+            </p>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="selectAllGasCode()" class="px-3 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold transition">
+                전체 선택
+              </button>
+              <button type="button" onclick="copyGasCode(this)" data-orig-label="📋 코드 전체 복사" class="gas-copy-btn px-3.5 py-2 rounded-xl bg-navy hover:bg-navy-dark text-white text-xs font-bold shadow-xs transition">
+                📋 코드 전체 복사
+              </button>
+            </div>
+          </div>
+
+          <!-- 중앙 스크롤 가능한 코드 영역 (.value로만 안전 주입) -->
+          <textarea id="gasCodeTextarea" readonly spellcheck="false" class="w-full flex-1 min-h-[260px] sm:min-h-[340px] rounded-2xl bg-slate-900 text-slate-100 p-4 font-mono text-xs leading-relaxed border border-slate-700 focus:outline-none focus:ring-2 focus:ring-gold resize-none"></textarea>
+
+          <!-- 하단 고정 푸터 -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 shrink-0">
+            <span class="text-[11px] text-slate-400">6개 시트 양방향 연동 + 자동 집계 시트 보호</span>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="selectAllGasCode()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                전체 선택
+              </button>
+              <button type="button" onclick="copyGasCode(this)" data-orig-label="📋 코드 전체 복사" class="gas-copy-btn px-4 py-2.5 rounded-xl bg-navy hover:bg-navy-dark text-white text-xs font-bold shadow transition">
+                📋 코드 전체 복사
+              </button>
+              <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                닫기
+              </button>
+            </div>
           </div>
         </div>
       `;
-      openModal('Google Apps Script 연동 코드', html);
+      openModal('Google Apps Script 연동 코드', html, 'max-w-3xl');
+      const ta = document.getElementById('gasCodeTextarea');
+      if (ta) {
+        ta.value = getGasCodeString();
+        ta.scrollTop = 0;
+      }
     }
 
     /* =========================================================================
